@@ -47,7 +47,7 @@ which one is Home.
 the clock, animations, and the choices that only make sense in the look you are on (apps per row and the dock in the
 looks with a grid of tiles; the apps style and the wallpaper in Nothing).
 
-Every look has its own **screensaver**, in the look's tone, drifting a little every minute against burn-in. Turn it
+Every look has its own **screensaver**, in the look's tone, drifting slowly and smoothly against burn-in. Turn it
 on in TV Settings → Device Preferences → Screen saver → **Clock**.
 
 | | | |

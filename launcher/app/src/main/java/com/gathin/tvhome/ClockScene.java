@@ -27,13 +27,19 @@ import java.util.Set;
 
 /**
  * The clock screensaver's scene (layout dream_clock): the thin clock and date on black over a slow ambient
- * glow. Every minute the clock drifts to a new spot and the glow shifts colour, so nothing burns in; a
+ * glow. The clock starts at a random spot and drifts slowly and smoothly round it (like LookDream's scenes, never a
+ * jump), and every minute the glow shifts colour, so nothing burns in; a
  * ClockRefresh keeps its TextClocks current where Android would not.
  * Shared by ClockDream (the system screensaver) and ClockActivity (Home left idle).
  */
 final class ClockScene {
 
     private static final long MOVE_MS = 60_000L;
+    /** The clock's drift: how far each way as a share of the screen's width, its periods across and down, and how
+     *  often it steps (in steps too small to see). Same as LookDream's. */
+    private static final float DRIFT = 14f / 1280f;
+    private static final double PERIOD_X = 31 * 60_000.0, PERIOD_Y = 43 * 60_000.0;
+    private static final long DRIFT_STEP_MS = 4000L;
     /** The glow's colour change: 16 steps over 8 s. Animated per frame it redrew the full-screen gradient ~480 times. */
     private static final int GLOW_STEPS = 16;
     private static final long GLOW_STEP_MS = 500L;
@@ -63,11 +69,20 @@ final class ClockScene {
     private String order;
     private Map<String, Set<String>> moods;
     private String latitude, longitude;
+    /** The random spot start() picked; the clock drifts round it. */
+    private float baseX, baseY;
+
+    private final Runnable drift = new Runnable() {
+        @Override
+        public void run() {
+            driftClock();
+            handler.postDelayed(this, DRIFT_STEP_MS);
+        }
+    };
 
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            moveClock();
             shiftGlow();
             advanceWallpaper();
             handler.postDelayed(this, MOVE_MS);
@@ -96,6 +111,8 @@ final class ClockScene {
         });
         handler.removeCallbacks(tick);
         handler.postDelayed(tick, MOVE_MS);
+        handler.removeCallbacks(drift);
+        handler.postDelayed(drift, DRIFT_STEP_MS);
         clockRefresh.start();
         if (wallpaperFile != null && !wallpaperShown) loadWallpaper();
     }
@@ -122,7 +139,7 @@ final class ClockScene {
             return;
         }
         if (!cfg.clockWallpaper) {
-            // clock_glow false: plain black behind the clock (OLED); the clock itself still moves every minute.
+            // clock_glow false: plain black behind the clock (OLED); the clock itself still drifts.
             if (!cfg.clockGlow) {
                 wallpaperShown = true;   // also stops the glow's colour cycle
                 ambient.setBackground(null);
@@ -227,20 +244,27 @@ final class ClockScene {
                 WallpaperMood.timeOfDay(now.getHour() * 60 + now.getMinute(), sun[0], sun[1]));
     }
 
-    private void moveClock() {
-        content.animate().alpha(0f).setDuration(900).withLayer().withEndAction(() -> {
-            placeClock();
-            content.animate().alpha(1f).setDuration(1200).withLayer().start();
-        }).start();
-    }
-
     /** A random spot that keeps the whole clock on screen, with the glow centred behind it. */
     private void placeClock() {
         View parent = (View) content.getParent();
         int maxX = Math.max(0, parent.getWidth() - content.getWidth());
         int maxY = Math.max(0, parent.getHeight() - content.getHeight());
-        float x = maxX * (0.1f + 0.8f * random.nextFloat());
-        float y = maxY * (0.1f + 0.8f * random.nextFloat());
+        baseX = maxX * (0.1f + 0.8f * random.nextFloat());
+        baseY = maxY * (0.1f + 0.8f * random.nextFloat());
+        driftClock();
+    }
+
+    /** The clock where the drift has it now, kept on screen, with the glow centred behind it. */
+    private void driftClock() {
+        View parent = (View) content.getParent();
+        int maxX = Math.max(0, parent.getWidth() - content.getWidth());
+        int maxY = Math.max(0, parent.getHeight() - content.getHeight());
+        long ms = System.currentTimeMillis();
+        float reach = DRIFT * parent.getWidth();
+        float x = baseX + reach * (float) Math.sin(2 * Math.PI * (ms % (long) PERIOD_X) / PERIOD_X);
+        float y = baseY + reach * (float) Math.sin(2 * Math.PI * (ms % (long) PERIOD_Y) / PERIOD_Y);
+        x = Math.max(0, Math.min(maxX, x));
+        y = Math.max(0, Math.min(maxY, y));
         content.setX(x);
         content.setY(y);
         if (parent.getWidth() > 0 && parent.getHeight() > 0) {

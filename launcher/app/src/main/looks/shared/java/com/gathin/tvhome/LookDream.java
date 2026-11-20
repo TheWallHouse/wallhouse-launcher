@@ -13,19 +13,21 @@ import android.view.View;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
-import java.util.Random;
 
 /**
  * A look's own screensaver, in place of the plain clock (ClockScene) that Nothing dresses up: one view that draws
  * the whole scene in a 1280×720 space scaled to the screen. What never changes (drawBackdrop) is drawn once into a
- * picture; the rest (drawLive) is redrawn every frameMs(). Every minute the whole scene drifts a few pixels, slightly
- * zoomed so no edge shows, so nothing stays on the same pixels long enough to burn in.
+ * picture; the rest (drawLive) is redrawn every frameMs(). The whole scene drifts slowly and smoothly a few pixels
+ * each way (one round takes about half an hour, so it never jumps), slightly zoomed so no edge shows, so nothing
+ * stays on the same pixels long enough to burn in.
  * Used by ClockDream (the system screensaver) and ClockActivity (Home left idle); no network, no images.
  */
 abstract class LookDream extends View {
     static final float W = 1280f, H = 720f;
     /** How far the scene drifts each way, in the 1280×720 space, and the zoom that keeps the edges off screen. */
     private static final float DRIFT = 14f, ZOOM = 1f + 2.6f * DRIFT / W;
+    /** The drift's periods across and down, in ms: unlike numbers, so its path covers the square before repeating. */
+    private static final double PERIOD_X = 31 * 60_000.0, PERIOD_Y = 43 * 60_000.0;
     /** The backdrop's picture is never bigger than this: it is a gradient and shapes, and a 1080p one is 8 MB. */
     private static final int MAX_BACKDROP_W = 1280;
 
@@ -51,7 +53,6 @@ abstract class LookDream extends View {
     }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Random random = new Random();
     private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final RectF full = new RectF(0, 0, W, H);
     protected final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -59,24 +60,16 @@ abstract class LookDream extends View {
     protected final Locale locale;
     private Bitmap backdrop;
     private boolean hasBackdrop = true;
-    private float dx, dy;
-    private long lastMinute = -1;
     private boolean running;
 
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
             long now = System.currentTimeMillis();
-            long minute = now / 60_000;
-            if (minute != lastMinute) {
-                if (lastMinute >= 0) {
-                    dx = (random.nextFloat() * 2 - 1) * DRIFT;
-                    dy = (random.nextFloat() * 2 - 1) * DRIFT;
-                }
-                lastMinute = minute;
-            }
             invalidate();
-            long every = frameMs();
+            // At least every 4 s so the drift moves in steps too small to see; 4 s divides the minute, so a look that
+            // changes once a minute still redraws just after it turns.
+            long every = Math.min(frameMs(), 4000L);
             handler.postDelayed(this, every - now % every + 20);   // just after the second (or minute) turns
         }
     };
@@ -127,6 +120,9 @@ abstract class LookDream extends View {
     protected void onDraw(Canvas canvas) {
         if (getWidth() == 0 || getHeight() == 0) return;
         canvas.drawColor(0xFF000000);
+        long ms = System.currentTimeMillis();
+        float dx = (float) (DRIFT * Math.sin(2 * Math.PI * (ms % (long) PERIOD_X) / PERIOD_X));
+        float dy = (float) (DRIFT * Math.sin(2 * Math.PI * (ms % (long) PERIOD_Y) / PERIOD_Y));
         canvas.save();
         canvas.scale(getWidth() / W, getHeight() / H);
         canvas.translate(W / 2 + dx, H / 2 + dy);

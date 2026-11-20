@@ -27,7 +27,8 @@ import java.util.Locale;
 /**
  * Orbit (Aspect.ORBIT) over Home's own views: the tiles, the dock, focus, keys and settings are Nothing's as they are.
  * Behind them, in place of the wallpaper, the Earth's rim seen from orbit (its glow, its night side's city lights, the
- * stars, a faint orbit with a satellite), drawn once. In place of the greeting and clock, the focused app's name in
+ * stars, a faint orbit), drawn once, and over it the satellite, which goes once along the orbit a day as in the
+ * screensaver (OrbitDream), so where it is tells the time. In place of the greeting and clock, the focused app's name in
  * thin wide capitals as the "mission in progress", with its place in the list as a progress line; under the top
  * buttons a strip of telemetry (local time, date, the network, the time on). Nothing here takes focus.
  */
@@ -65,6 +66,7 @@ final class OrbitSkin {
         root.setBackgroundColor(0xFF000000);
         int at = below != null ? Math.max(0, root.indexOfChild(below)) : 0;
         root.addView(new Backdrop(ctx, p), at, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(new Satellite(ctx, p), at + 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         for (View v : hidden) if (v != null) v.setVisibility(View.GONE);
         s.ownFonts(root);
         s.addMission(leftBlock);
@@ -474,6 +476,75 @@ final class OrbitSkin {
         return (a << 24) | (argb & 0xFFFFFF);
     }
 
+    /** The orbit Home and the screensaver draw: an ellipse round (640, 820), of which 196° to 344° shows. */
+    static final float ORBIT_FROM = 196f, ORBIT_TO = 344f;
+
+    static float[] orbitAt(double deg) {
+        double a = Math.toRadians(deg);
+        return new float[]{(float) (640 + 760 * Math.cos(a)), (float) (820 + 600 * Math.sin(a))};
+    }
+
+    /** Where the satellite is at this moment: 196° at midnight to 344° at the next one. */
+    static float satelliteDeg(java.time.LocalTime now) {
+        return ORBIT_FROM + (ORBIT_TO - ORBIT_FROM) * DreamTime.day(now.getHour(), now.getMinute(), now.getSecond());
+    }
+
+    /** The satellite and the trail behind it, over the Backdrop, moved on every minute. Only this redraws. */
+    private static final class Satellite extends View {
+        private final OrbitTone p;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path trail = new Path();
+        private final Runnable tick = new Runnable() {
+            @Override public void run() {
+                invalidate();
+                postDelayed(this, MINUTE_MS - System.currentTimeMillis() % MINUTE_MS + 50);
+            }
+        };
+
+        Satellite(Context c, OrbitTone p) {
+            super(c);
+            this.p = p;
+            setFocusable(false);
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            line.setStyle(Paint.Style.STROKE);
+            fill.setColor(p.accent);
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            removeCallbacks(tick);
+            tick.run();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            removeCallbacks(tick);
+            super.onDetachedFromWindow();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float deg = satelliteDeg(java.time.LocalTime.now());
+            canvas.save();
+            canvas.scale(getWidth() / MAP_W, getHeight() / MAP_H);
+            trail.reset();
+            for (float g = ORBIT_FROM; g < deg; g += 1f) {
+                float[] q = orbitAt(g);
+                if (g == ORBIT_FROM) trail.moveTo(q[0], q[1]);
+                else trail.lineTo(q[0], q[1]);
+            }
+            float[] sat = orbitAt(deg);
+            if (trail.isEmpty()) trail.moveTo(sat[0], sat[1]);
+            trail.lineTo(sat[0], sat[1]);
+            line.setColor(alpha(p.accent, 115));
+            line.setStrokeWidth(1.2f);
+            canvas.drawPath(trail, line);
+            canvas.drawCircle(sat[0], sat[1], 3, fill);
+            line.setColor(alpha(p.accent, 128));
+            line.setStrokeWidth(1);
+            canvas.drawCircle(sat[0], sat[1], 8, line);
+            canvas.restore();
+        }
+    }
+
     /** The planet's rim, its glow and lights, the stars and a faint orbit, in a 1280×720 space; drawn once. */
     private static final class Backdrop extends View {
         private final OrbitTone p;
@@ -509,23 +580,12 @@ final class OrbitSkin {
             canvas.save();
             canvas.scale(getWidth() / MAP_W, getHeight() / MAP_H);
             planet(canvas, p);
-            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
             Paint orbit = new Paint(Paint.ANTI_ALIAS_FLAG);
             orbit.setStyle(Paint.Style.STROKE);
             orbit.setColor(alpha(p.fg, 41));
             orbit.setStrokeWidth(1);
             orbit.setPathEffect(new DashPathEffect(new float[]{2, 6}, 0));
             canvas.drawPath(arc(196, 344), orbit);
-            orbit.setPathEffect(null);
-            orbit.setColor(alpha(p.accent, 115));
-            orbit.setStrokeWidth(1.2f);
-            canvas.drawPath(arc(196, 282), orbit);
-            float[] sat = at(282);
-            paint.setColor(p.accent);
-            canvas.drawCircle(sat[0], sat[1], 3, paint);
-            orbit.setColor(alpha(p.accent, 128));
-            orbit.setStrokeWidth(1);
-            canvas.drawCircle(sat[0], sat[1], 8, orbit);
             canvas.restore();
         }
     }

@@ -7,7 +7,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
-/** Helpers for the looks that cover Home with a view of their own (ConsoleHome, CyberpunkHome, DuneHome, MapHome). */
+/** Helpers for the looks that cover Home with a view of their own (CyberpunkHome, DuneHome, MapHome, CrtHome, PulseHome, TacticalHome). */
 final class Overlay {
     private Overlay() {
     }

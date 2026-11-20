@@ -272,8 +272,10 @@ public final class LauncherSettingsActivity extends Activity {
 
     private String aspectLabel(String aspect) {
         switch (aspect) {
-            case Aspect.WINDOWS: return getString(R.string.aspect_windows);
-            case Aspect.CONSOLE: return getString(R.string.aspect_console);
+            case Aspect.TERMINAL: return getString(R.string.aspect_terminal);
+            case Aspect.CRT: return getString(R.string.aspect_crt);
+            case Aspect.PULSE: return getString(R.string.aspect_pulse);
+            case Aspect.TACTICAL: return getString(R.string.aspect_tactical);
             case Aspect.CYBERPUNK: return getString(R.string.aspect_cyberpunk);
             case Aspect.DUNE: return getString(R.string.aspect_dune);
             case Aspect.MAP: return getString(R.string.aspect_map);
@@ -303,7 +305,16 @@ public final class LauncherSettingsActivity extends Activity {
                 .show();
     }
 
-    private String toneLabel(String tone) {
+    private String toneLabel(String aspect, String tone) {
+        if (Aspect.CRT.equals(aspect)) {
+            return getString(CrtTone.AMBER.equals(tone) ? R.string.crt_amber : CrtTone.ICE.equals(tone) ? R.string.crt_ice : R.string.crt_green);
+        }
+        if (Aspect.PULSE.equals(aspect)) {
+            return getString(PulseTone.PEARL.equals(tone) ? R.string.pulse_pearl : PulseTone.AURORA.equals(tone) ? R.string.pulse_aurora : R.string.pulse_night);
+        }
+        if (Aspect.TACTICAL.equals(aspect)) {
+            return getString(TacticalTone.STORM.equals(tone) ? R.string.tactical_storm : R.string.tactical_night);
+        }
         switch (tone) {
             case CyberpunkTone.PINK: return getString(R.string.cyberpunk_pink);
             case CyberpunkTone.CYAN: return getString(R.string.cyberpunk_cyan);
@@ -321,16 +332,23 @@ public final class LauncherSettingsActivity extends Activity {
     /** The looks with a tone of their own (in the palette's row). */
     private static boolean toned(String aspect) {
         return Aspect.CYBERPUNK.equals(aspect) || Aspect.DUNE.equals(aspect) || Aspect.MAP.equals(aspect)
-                || Aspect.ORBIT.equals(aspect);
+                || Aspect.ORBIT.equals(aspect) || Aspect.CRT.equals(aspect) || Aspect.PULSE.equals(aspect)
+                || Aspect.TACTICAL.equals(aspect);
     }
 
     private String toneKey(String aspect) {
         if (Aspect.ORBIT.equals(aspect)) return OrbitTone.KEY;
+        if (Aspect.CRT.equals(aspect)) return CrtTone.KEY;
+        if (Aspect.PULSE.equals(aspect)) return PulseTone.KEY;
+        if (Aspect.TACTICAL.equals(aspect)) return TacticalTone.KEY;
         return Aspect.DUNE.equals(aspect) ? DuneTone.KEY : Aspect.MAP.equals(aspect) ? MapTone.KEY : CyberpunkTone.KEY;
     }
 
     private String[] tones(String aspect) {
         if (Aspect.ORBIT.equals(aspect)) return OrbitTone.ALL;
+        if (Aspect.CRT.equals(aspect)) return CrtTone.ALL;
+        if (Aspect.PULSE.equals(aspect)) return PulseTone.ALL;
+        if (Aspect.TACTICAL.equals(aspect)) return TacticalTone.ALL;
         return Aspect.DUNE.equals(aspect) ? DuneTone.ALL : Aspect.MAP.equals(aspect) ? MapTone.ALL : CyberpunkTone.ALL;
     }
 
@@ -339,6 +357,9 @@ public final class LauncherSettingsActivity extends Activity {
         if (Aspect.DUNE.equals(aspect)) return DuneTone.of(chosen).name;
         if (Aspect.MAP.equals(aspect)) return MapTone.of(chosen).name;
         if (Aspect.ORBIT.equals(aspect)) return OrbitTone.of(chosen).name;
+        if (Aspect.CRT.equals(aspect)) return CrtTone.of(chosen).name;
+        if (Aspect.PULSE.equals(aspect)) return PulseTone.of(chosen).name;
+        if (Aspect.TACTICAL.equals(aspect)) return TacticalTone.of(chosen).name;
         return CyberpunkTone.of(chosen).name;
     }
 
@@ -346,7 +367,7 @@ public final class LauncherSettingsActivity extends Activity {
     private void showTonePicker(String aspect) {
         String[] all = tones(aspect);
         String[] labels = new String[all.length];
-        for (int i = 0; i < labels.length; i++) labels[i] = toneLabel(all[i]);
+        for (int i = 0; i < labels.length; i++) labels[i] = toneLabel(aspect, all[i]);
         new AlertDialog.Builder(this)
                 .setTitle(R.string.cyberpunk_tone)
                 .setSingleChoiceItems(labels, Math.max(0, java.util.Arrays.asList(all).indexOf(currentTone(aspect))), (dialog, which) -> {
@@ -588,7 +609,7 @@ public final class LauncherSettingsActivity extends Activity {
         boolean toned = toned(aspect);
         paletteChoice.setVisibility(Aspect.terminal(aspect) || toned ? View.VISIBLE : View.GONE);
         paletteChoice.setText(toned
-                ? getString(R.string.cyberpunk_tone_state, toneLabel(currentTone(aspect)))
+                ? getString(R.string.cyberpunk_tone_state, toneLabel(aspect, currentTone(aspect)))
                 : getString(R.string.terminal_palette_state, TerminalPalette.of(choices.getString(TerminalPalette.KEY, null)).name));
         languageChoice.setText(getString(R.string.launcher_language_state, languageLabel(choices.getString(Config.LOCALE_KEY, ""))));
         followThemeChoice.setSelected(!hasOnTvChoices());

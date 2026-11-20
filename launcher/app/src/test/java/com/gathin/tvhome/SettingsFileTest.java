@@ -5,6 +5,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class SettingsFileTest {
@@ -76,6 +77,17 @@ public class SettingsFileTest {
     }
 
     @Test
+    public void theOldTerminalLooksAreTerminalNow() {
+        assertEquals(Aspect.TERMINAL, Aspect.of("windows", null));
+        assertEquals(Aspect.TERMINAL, Aspect.of("console", Aspect.ORBIT));
+        assertEquals(Aspect.TERMINAL, Aspect.of(null, "windows"));
+        assertEquals(Aspect.TERMINAL, v(Aspect.KEY, "windows"));
+        assertEquals(Aspect.TERMINAL, v(Aspect.KEY, "console"));
+        assertTrue(Aspect.grid(Aspect.TERMINAL));
+        assertFalse(Aspect.grid(Aspect.CRT));
+    }
+
+    @Test
     public void thePaletteIsOneOfTheFour() {
         for (String name : TerminalPalette.ALL) {
             assertEquals(name, v(TerminalPalette.KEY, name));
@@ -84,6 +96,31 @@ public class SettingsFileTest {
         assertNull(v(TerminalPalette.KEY, "solarized"));
         assertEquals(TerminalPalette.TOKYO_NIGHT, TerminalPalette.of("solarized").name);
         assertEquals(TerminalPalette.TOKYO_NIGHT, TerminalPalette.of(null).name);
+        // Catppuccin is gone (pinks and purples): a TV that had it gets Tokyo Night, on the same black.
+        assertNull(v(TerminalPalette.KEY, "catppuccin"));
+        assertEquals(TerminalPalette.TOKYO_NIGHT, TerminalPalette.of("catppuccin").name);
+        for (String name : TerminalPalette.ALL) assertEquals(0xFF0A0B0C, TerminalPalette.of(name).bg);
+    }
+
+    @Test
+    public void theNewLooksTonesAreTheirOwn() {
+        for (String name : CrtTone.ALL) {
+            assertEquals(name, v(CrtTone.KEY, name));
+            assertEquals(name, CrtTone.of(name).name);
+        }
+        assertEquals(CrtTone.GREEN, CrtTone.of("pink").name);
+        assertNull(v(CrtTone.KEY, "pink"));
+        for (String name : PulseTone.ALL) {
+            assertEquals(name, v(PulseTone.KEY, name));
+            assertEquals(name, PulseTone.of(name).name);
+        }
+        assertEquals(PulseTone.NIGHT, PulseTone.of(null).name);
+        for (String name : TacticalTone.ALL) {
+            assertEquals(name, v(TacticalTone.KEY, name));
+            assertEquals(name, TacticalTone.of(name).name);
+        }
+        assertEquals(TacticalTone.NIGHT, TacticalTone.of("day").name);
+        assertTrue(TacticalTone.of(TacticalTone.STORM).band);
     }
 
     @Test

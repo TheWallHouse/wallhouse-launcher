@@ -8,7 +8,7 @@ android {
     // what it needs; Aspect lists them. shared/ holds what more than one look uses.
     sourceSets {
         main {
-            def looks = ['shared', 'nothing', 'terminal', 'cyberpunk', 'dune', 'map', 'orbit']
+            def looks = ['shared', 'nothing', 'terminal', 'cyberpunk', 'dune', 'map', 'orbit', 'crt', 'pulse', 'tactical']
             java.srcDirs += looks.collect { "src/main/looks/$it/java" }
             res.srcDirs += looks.collect { "src/main/looks/$it/res" }
         }

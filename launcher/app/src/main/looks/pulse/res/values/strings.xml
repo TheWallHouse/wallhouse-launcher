@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aspect_pulse" translatable="false">Pulse</string>
+    <string name="pulse_night">Night blue</string>
+    <string name="pulse_pearl">Pearl</string>
+    <string name="pulse_aurora">Aurora</string>
+    <string name="pulse_open">Open</string>
+    <string name="pulse_app">App</string>
+    <string name="pulse_system">System</string>
+    <string name="pulse_hint">◀ ▶ choose · OK open · hold OK on Settings: launcher</string>
+</resources>

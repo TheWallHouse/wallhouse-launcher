@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aspect_crt" translatable="false">CRT</string>
+    <string name="crt_green">Green</string>
+    <string name="crt_amber">Amber</string>
+    <string name="crt_ice">Cold white</string>
+    <string name="crt_header">WALLHOUSE SYSTEMS (R) · HOME TERMINAL</string>
+    <string name="crt_connected">CONNECTED TO %1$s</string>
+    <string name="crt_select">SELECT PROGRAM:</string>
+    <string name="crt_time">TIME</string>
+    <string name="crt_date">DATE</string>
+    <string name="crt_program">PROGRAM</string>
+    <string name="crt_hint">UP/DOWN CHOOSE · OK OPEN · LEFT/RIGHT TABS</string>
+    <string name="crt_standby">STANDBY</string>
+    <string name="crt_log_network">CHECKING NETWORK</string>
+    <string name="crt_log_time">SYNCING CLOCK</string>
+    <string name="crt_log_apps">APPLICATIONS</string>
+    <string name="crt_log_uptime">TIME ON</string>
+    <string name="crt_log_screen">SCREEN</string>
+    <string name="crt_log_wait">AWAITING COMMAND</string>
+    <string name="crt_ok">OK</string>
+    <string name="crt_installed">%1$d INSTALLED</string>
+    <string name="crt_protected">PROTECTED</string>
+</resources>

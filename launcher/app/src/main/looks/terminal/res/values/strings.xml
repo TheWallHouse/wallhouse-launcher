@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="aspect_terminal" translatable="false">Terminal</string>
     <string name="terminal_theme">theme</string>
     <string name="terminal_palette">Palette</string>
     <string name="terminal_palette_state">Palette: %1$s</string>
-    <string name="console_open">open</string>
-    <string name="console_os">os</string>
-    <string name="aspect_windows">Terminal · Windows</string>
-    <string name="aspect_console">Terminal · Console</string>
+    <string name="terminal_os">os</string>
+    <string name="terminal_screen">screen</string>
+    <string name="terminal_ram">ram</string>
+    <string name="terminal_disk">disk</string>
+    <string name="terminal_hint">OK open · ▼ all apps · hold OK move</string>
 </resources>

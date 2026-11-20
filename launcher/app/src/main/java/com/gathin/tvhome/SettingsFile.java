@@ -42,6 +42,9 @@ final class SettingsFile {
         k.put(DuneTone.KEY, Kind.STRING);
         k.put(MapTone.KEY, Kind.STRING);
         k.put(OrbitTone.KEY, Kind.STRING);
+        k.put(CrtTone.KEY, Kind.STRING);
+        k.put(PulseTone.KEY, Kind.STRING);
+        k.put(TacticalTone.KEY, Kind.STRING);
         KEYS = Collections.unmodifiableMap(k);
     }
 
@@ -83,12 +86,15 @@ final class SettingsFile {
                 if (NothingTone.KEY.equals(key)) return NothingTone.OFF.equals(s) || NothingTone.MONO.equals(s) || NothingTone.MONO_RED.equals(s) ? s : null;
                 if (Config.WALLPAPER_CHOICE_KEY.equals(key)) return "none".equals(s) || ThemeFiles.collectionImage(s) ? s : null;
                 if (OpenOnStart.KEY.equals(key)) return s.isEmpty() ? REMOVE : PACKAGE.matcher(s).matches() ? s : null;
-                if (Aspect.KEY.equals(key)) return Aspect.valid(s) ? s : null;
+                if (Aspect.KEY.equals(key)) return Aspect.valid(Aspect.current(s)) ? Aspect.current(s) : null;
                 if (TerminalPalette.KEY.equals(key)) return TerminalPalette.valid(s) ? s : null;
                 if (CyberpunkTone.KEY.equals(key)) return CyberpunkTone.valid(s) ? s : null;
                 if (DuneTone.KEY.equals(key)) return DuneTone.valid(s) ? s : null;
                 if (MapTone.KEY.equals(key)) return MapTone.valid(s) ? s : null;
                 if (OrbitTone.KEY.equals(key)) return OrbitTone.valid(s) ? s : null;
+                if (CrtTone.KEY.equals(key)) return CrtTone.valid(s) ? s : null;
+                if (PulseTone.KEY.equals(key)) return PulseTone.valid(s) ? s : null;
+                if (TacticalTone.KEY.equals(key)) return TacticalTone.valid(s) ? s : null;
                 if (Config.LOCALE_KEY.equals(key)) return s.isEmpty() ? REMOVE : LOCALE.matcher(s).matches() ? s : null;
                 if (Config.GREETING_NAME_KEY.equals(key)) {
                     String name = s.replaceAll("[\\p{Cntrl}]", " ").trim();

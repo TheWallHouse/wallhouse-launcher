@@ -35,10 +35,14 @@ abstract class LookDream extends View {
     static LookDream create(Context ctx, String aspect) {
         android.content.SharedPreferences prefs = ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
         switch (aspect) {
-            case Aspect.WINDOWS:
-                return new WindowsDream(ctx, TerminalPalette.of(prefs.getString(TerminalPalette.KEY, null)));
-            case Aspect.CONSOLE:
-                return new ConsoleDream(ctx, TerminalPalette.of(prefs.getString(TerminalPalette.KEY, null)));
+            case Aspect.TERMINAL:
+                return new TerminalDream(ctx, TerminalPalette.of(prefs.getString(TerminalPalette.KEY, null)));
+            case Aspect.CRT:
+                return new CrtDream(ctx, CrtTone.of(prefs.getString(CrtTone.KEY, null)));
+            case Aspect.PULSE:
+                return new PulseDream(ctx, PulseTone.of(prefs.getString(PulseTone.KEY, null)));
+            case Aspect.TACTICAL:
+                return new TacticalDream(ctx, TacticalTone.of(prefs.getString(TacticalTone.KEY, null)));
             case Aspect.CYBERPUNK:
                 return new CyberpunkDream(ctx, CyberpunkTone.of(prefs.getString(CyberpunkTone.KEY, null)));
             case Aspect.DUNE:

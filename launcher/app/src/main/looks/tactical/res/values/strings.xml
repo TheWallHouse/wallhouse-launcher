@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aspect_tactical" translatable="false">Tactical</string>
+    <string name="tactical_night">Night</string>
+    <string name="tactical_storm">Storm</string>
+    <string name="tactical_app">APP</string>
+    <string name="tactical_system">SYSTEM</string>
+    <string name="tactical_local_time">LOCAL TIME</string>
+    <string name="tactical_open">OPEN</string>
+    <string name="tactical_choose">CHOOSE</string>
+    <string name="tactical_tabs">TABS</string>
+    <string name="tactical_standby">ON STANDBY</string>
+    <string name="tactical_operative">ON</string>
+    <string name="tactical_mission">MISSION</string>
+    <string name="tactical_apps">%1$d APPS</string>
+</resources>

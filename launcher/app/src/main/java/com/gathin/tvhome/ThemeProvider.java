@@ -129,6 +129,9 @@ public class ThemeProvider extends ContentProvider {
         now.put(DuneTone.KEY, DuneTone.of(choices.getString(DuneTone.KEY, null)).name);
         now.put(MapTone.KEY, MapTone.of(choices.getString(MapTone.KEY, null)).name);
         now.put(OrbitTone.KEY, OrbitTone.of(choices.getString(OrbitTone.KEY, null)).name);
+        now.put(CrtTone.KEY, CrtTone.of(choices.getString(CrtTone.KEY, null)).name);
+        now.put(PulseTone.KEY, PulseTone.of(choices.getString(PulseTone.KEY, null)).name);
+        now.put(TacticalTone.KEY, TacticalTone.of(choices.getString(TacticalTone.KEY, null)).name);
         now.put("aspects", new JSONArray(java.util.Arrays.asList(Aspect.ALL)));
         now.put("advanced_effects", c.advancedEffects);
         now.put("dock_apps", new JSONArray(c.dockApps));

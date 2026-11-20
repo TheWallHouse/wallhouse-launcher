@@ -49,7 +49,7 @@ final class CyberpunkHome {
     private final Context ctx;
     private final CyberpunkTone p;
     private final AppAdapter adapter;
-    private final ConsoleHome.Actions actions;
+    private final LookActions actions;
     private final float density;
     private final Typeface font, bold;
     private final String host;
@@ -66,7 +66,7 @@ final class CyberpunkHome {
     private String networkText = "";
     private boolean cursorOn = true;
 
-    private CyberpunkHome(Context ctx, CyberpunkTone p, AppAdapter adapter, ConsoleHome.Actions actions, boolean motion) {
+    private CyberpunkHome(Context ctx, CyberpunkTone p, AppAdapter adapter, LookActions actions, boolean motion) {
         this.ctx = ctx;
         this.p = p;
         this.adapter = adapter;
@@ -85,7 +85,7 @@ final class CyberpunkHome {
      * network pill, whose text the status panel repeats. [motion] lets the cursor blink and the focused bar slide.
      */
     static CyberpunkHome attach(Context ctx, CyberpunkTone p, FrameLayout root, AppAdapter adapter, TextView wifi,
-                                String clockFormat, boolean motion, ConsoleHome.Actions actions) {
+                                String clockFormat, boolean motion, LookActions actions) {
         CyberpunkHome c = new CyberpunkHome(ctx, p, adapter, actions, motion);
         c.build(clockFormat);
         root.addView(c.view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

@@ -3,8 +3,9 @@
     <string name="terminal_theme">tema</string>
     <string name="terminal_palette">Paleta</string>
     <string name="terminal_palette_state">Paleta: %1$s</string>
-    <string name="console_open">abrir</string>
-    <string name="console_os">sistema</string>
-    <string name="aspect_windows">Terminal · Xanelas</string>
-    <string name="aspect_console">Terminal · Consola</string>
+    <string name="terminal_os">sistema</string>
+    <string name="terminal_screen">pantalla</string>
+    <string name="terminal_ram">ram</string>
+    <string name="terminal_disk">disco</string>
+    <string name="terminal_hint">OK abrir · ▼ todas as apps · OK longo mover</string>
 </resources>

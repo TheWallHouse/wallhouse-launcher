@@ -565,9 +565,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         h.icon.setImageDrawable(e.icon);
         h.icon.setColorFilter(grey);
         h.icon.setVisibility(e.icon != null ? View.VISIBLE : View.GONE);
-        h.label.setText(e.label == null ? "" : e.label.toUpperCase(java.util.Locale.getDefault()));
+        String label = e.label == null ? "" : e.label;
+        h.label.setText(orbitUpper ? label.toUpperCase(java.util.Locale.getDefault()) : label);
         if (lookFont != null) h.label.setTypeface(lookFont);
-        h.label.setLetterSpacing(0.2f);
+        h.label.setLetterSpacing(orbitUpper ? 0.2f : 0f);
         h.label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
         h.label.setTextColor(0xCCFFFFFF);
         h.label.setVisibility(View.VISIBLE);
@@ -969,7 +970,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     /**
-     * The terminal look's palette while Home is in one (Aspect.WINDOWS): square tiles with a thin border, names in the
+     * A square-tiled terminal palette (no look uses it now; Terminal has Orbit's glass tiles): square tiles with a thin border, names in the
      * monospaced font. Null for the rounded Nothing tiles. Set by MainActivity before the adapter makes its tiles.
      */
     static TerminalPalette terminal;
@@ -986,6 +987,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
      * lights up in colour only on the focused tile.
      */
     static boolean orbitTiles;
+    /** Orbit's names are spaced capitals; Terminal's, on the same tiles, are as the app writes them. */
+    static boolean orbitUpper = true;
 
     /** Corner radius for a tile of this width: 16dp at the design width, proportionally less when smaller; square in a terminal look. */
     static float cornerRadius(int tileWidthPx, float density) {

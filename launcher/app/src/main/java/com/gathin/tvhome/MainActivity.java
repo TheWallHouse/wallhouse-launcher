@@ -146,11 +146,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private FrameLayout root;
     private WallpaperPlayer wallpaperPlayer;
     private GlassView glass;
-    /** Terminal · Windows over Home (Aspect.WINDOWS), or null in the Nothing look. */
+    /** Terminal over Home's own tiles (Aspect.TERMINAL), or null. */
     private TerminalSkin terminalSkin;
     private TerminalPalette terminalPalette;
-    /** Terminal · Console over Home (Aspect.CONSOLE), or null. */
-    private ConsoleHome consoleHome;
+    /** CRT, Pulse and Tactical: views of their own over Home (Aspect.CRT, PULSE, TACTICAL), or null. */
+    private CrtHome crtHome;
+    private PulseHome pulseHome;
+    private TacticalHome tacticalHome;
     /** Cyberpunk over Home (Aspect.CYBERPUNK), or null. */
     private CyberpunkHome cyberpunkHome;
     /** Dune over Home (Aspect.DUNE), or null. */
@@ -495,14 +497,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         COLUMNS = cfg.columns;
         // WallHouse Launcher's look: the terminal one draws the tiles, the focus frame and the dock from its palette.
         String aspect = Aspect.mode(this);
-        boolean windows = Aspect.WINDOWS.equals(aspect);
-        terminalPalette = Aspect.terminal(aspect) ? TerminalPalette.of(getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE)
+        boolean terminal = Aspect.terminal(aspect);
+        terminalPalette = terminal ? TerminalPalette.of(getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE)
                 .getString(TerminalPalette.KEY, null)) : null;
-        AppAdapter.terminal = windows ? terminalPalette : null;
-        AppAdapter.terminalFont = windows ? TerminalSkin.font(this) : null;
+        AppAdapter.terminal = null;
+        AppAdapter.terminalFont = null;
         AppAdapter.nothingLook = Aspect.NOTHING.equals(aspect);
-        AppAdapter.lookFont = Aspect.ORBIT.equals(aspect) ? getResources().getFont(R.font.barlow_medium) : null;
-        AppAdapter.orbitTiles = Aspect.ORBIT.equals(aspect);
+        // Orbit's and Terminal's tiles are the same dark glass, lit in colour when focused; Terminal's names are
+        // lower case in the monospaced font.
+        AppAdapter.lookFont = Aspect.ORBIT.equals(aspect) ? getResources().getFont(R.font.barlow_medium)
+                : terminal ? TerminalSkin.font(this) : null;
+        AppAdapter.orbitTiles = Aspect.ORBIT.equals(aspect) || terminal;
+        AppAdapter.orbitUpper = !terminal;
         animations = cfg.animations;
         advancedEffects = cfg.animations && cfg.advancedEffects;
         reducedMotion = cfg.reducedMotion;
@@ -543,7 +549,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sky.setIntensity(cfg.skyIntensity);
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
-        if (windows) glass.setTerminal(new int[]{terminalPalette.accent, terminalPalette.accent2});
         if (festive) glass.setAccent(festival.accentColor());
         ambient = findViewById(R.id.ambient);
         // The glow is one bitmap, so its alpha can be applied while drawing it. Otherwise every frame of
@@ -718,7 +723,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (dockRow) {
             DockDecoration dock = new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
                     singleRow, cfg.dockBandAll);
-            dock.setTerminal(windows ? terminalPalette : null);
             grid.addItemDecoration(dock);
         }
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
@@ -1002,25 +1006,37 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
                     .build(), vpnCallback);
         }
-        if (terminalPalette != null && Aspect.CONSOLE.equals(aspect)) {
+        LookActions lookActions = new LookActions() {
+            @Override public void inputs() { showInputs(); }
+            @Override public void launcherSettings() { openLauncherSettings(); }
+        };
+        if (Aspect.CRT.equals(aspect) || Aspect.PULSE.equals(aspect) || Aspect.TACTICAL.equals(aspect)) {
             // The tiles stay underneath, loaded and out of sight, so the list follows Home's order and reloads.
             ((View) clockBlock.getParent().getParent()).setVisibility(View.INVISIBLE);
             glass.setVisibility(View.GONE);
-            consoleHome = ConsoleHome.attach(this, terminalPalette, root, adapter, findViewById(R.id.btnWifi), clockFormat,
-                    animations && !reducedMotion, new ConsoleHome.Actions() {
-                        @Override public void inputs() { showInputs(); }
-                        @Override public void launcherSettings() { openLauncherSettings(); }
-                    });
-            consoleHome.focus();
+            wallpaperPlayer.releaseForMemoryPressure();
+            wallpaperPlayer.close();
+            android.content.SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+            boolean motion = animations && !reducedMotion;
+            if (Aspect.CRT.equals(aspect)) {
+                crtHome = CrtHome.attach(this, CrtTone.of(choices.getString(CrtTone.KEY, null)), root, adapter,
+                        findViewById(R.id.btnWifi), clockFormat, motion, lookActions);
+                crtHome.focus();
+            } else if (Aspect.PULSE.equals(aspect)) {
+                pulseHome = PulseHome.attach(this, PulseTone.of(choices.getString(PulseTone.KEY, null)), root, adapter,
+                        findViewById(R.id.btnWifi), clockFormat, motion, lookActions);
+                pulseHome.focus();
+            } else {
+                tacticalHome = TacticalHome.attach(this, TacticalTone.of(choices.getString(TacticalTone.KEY, null)), root, adapter,
+                        findViewById(R.id.btnWifi), clockFormat, motion, lookActions);
+                tacticalHome.focus();
+            }
         } else if (Aspect.CYBERPUNK.equals(aspect)) {
             ((View) clockBlock.getParent().getParent()).setVisibility(View.INVISIBLE);
             glass.setVisibility(View.GONE);
             cyberpunkHome = CyberpunkHome.attach(this, CyberpunkTone.of(getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE)
                             .getString(CyberpunkTone.KEY, null)), root, adapter, findViewById(R.id.btnWifi), clockFormat,
-                    animations && !reducedMotion, new ConsoleHome.Actions() {
-                        @Override public void inputs() { showInputs(); }
-                        @Override public void launcherSettings() { openLauncherSettings(); }
-                    });
+                    animations && !reducedMotion, lookActions);
             cyberpunkHome.focus();
         } else if (Aspect.DUNE.equals(aspect)) {
             ((View) clockBlock.getParent().getParent()).setVisibility(View.INVISIBLE);
@@ -1049,12 +1065,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             orbitSkin = OrbitSkin.apply(this, OrbitTone.of(getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE)
                             .getString(OrbitTone.KEY, null)), adapter, root, sky, new View[]{sky, ambient, hero},
                     (ViewGroup) clockBlock, findViewById(R.id.btnWifi), clockFormat);
-        } else if (windows) {
-            // Nothing's wallpaper (its dot grid) is that look's: the terminal window sits on its palette's ground.
+        } else if (terminal) {
+            // Nothing's wallpaper (its dot grid) is that look's: the terminal sits on its palette's black.
             wallpaperPlayer.releaseForMemoryPressure();
             wallpaperPlayer.close();
-            terminalSkin = TerminalSkin.apply(this, terminalPalette, root, (ViewGroup) clockBlock, findViewById(R.id.topButtons),
-                    greeting, findViewById(R.id.btnWifi), heroName, clockFormat, animations && !reducedMotion);
+            terminalSkin = TerminalSkin.apply(this, terminalPalette, adapter, root, new View[]{sky, ambient, hero},
+                    (ViewGroup) clockBlock, findViewById(R.id.topButtons), findViewById(R.id.btnWifi), clockFormat,
+                    animations && !reducedMotion);
         }
         // Not after recreate(): the launch intent survives it and would open the settings again.
         if (savedInstanceState == null && !openLauncherSettingsIfAsked(getIntent()) && !openLibraryIfAsked(getIntent())) {
@@ -1225,7 +1242,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             pillsShown = true;
         }
         if (showStats) startStats();
-        if (consoleHome != null && !consoleHome.hasFocus()) consoleHome.focus();
+        if (crtHome != null && !crtHome.hasFocus()) crtHome.focus();
+        if (pulseHome != null && !pulseHome.hasFocus()) pulseHome.focus();
+        if (tacticalHome != null && !tacticalHome.hasFocus()) tacticalHome.focus();
         if (cyberpunkHome != null && !cyberpunkHome.hasFocus()) cyberpunkHome.focus();
         if (duneHome != null && !duneHome.hasFocus()) duneHome.focus();
         if (mapHome != null && !mapHome.hasFocus()) mapHome.focus();

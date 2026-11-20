@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crt_green">Verde</string>
+    <string name="crt_amber">Ámbar</string>
+    <string name="crt_ice">Blanco frío</string>
+    <string name="crt_header">WALLHOUSE SISTEMAS (R) · TERMINAL DOMÉSTICO</string>
+    <string name="crt_connected">CONEXIÓN ESTABLECIDA CON %1$s</string>
+    <string name="crt_select">SELECCIONE PROGRAMA:</string>
+    <string name="crt_time">HORA</string>
+    <string name="crt_date">FECHA</string>
+    <string name="crt_program">PROGRAMA</string>
+    <string name="crt_hint">ARRIBA/ABAJO ELEGIR · OK ABRIR · IZQ/DCHA PESTAÑAS</string>
+    <string name="crt_standby">MODO ESPERA</string>
+    <string name="crt_log_network">COMPROBANDO RED</string>
+    <string name="crt_log_time">SINCRONIZANDO HORA</string>
+    <string name="crt_log_apps">APLICACIONES</string>
+    <string name="crt_log_uptime">TIEMPO ENCENDIDA</string>
+    <string name="crt_log_screen">PANTALLA</string>
+    <string name="crt_log_wait">ESPERANDO ORDEN</string>
+    <string name="crt_ok">OK</string>
+    <string name="crt_installed">%1$d INSTALADAS</string>
+    <string name="crt_protected">PROTEGIDA</string>
+</resources>

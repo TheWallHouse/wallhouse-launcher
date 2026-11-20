@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tactical_night">Noite</string>
+    <string name="tactical_storm">Treboada</string>
+    <string name="tactical_app">APLICACIÓN</string>
+    <string name="tactical_system">SISTEMA</string>
+    <string name="tactical_local_time">HORA LOCAL</string>
+    <string name="tactical_open">ABRIR</string>
+    <string name="tactical_choose">ESCOLLER</string>
+    <string name="tactical_tabs">LAPELAS</string>
+    <string name="tactical_standby">EN ESPERA</string>
+    <string name="tactical_operative">OPERATIVO</string>
+    <string name="tactical_mission">MISIÓN</string>
+    <string name="tactical_apps">%1$d APPS</string>
+</resources>

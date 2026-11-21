@@ -13,4 +13,18 @@
     <string name="map_region_sea">Mar do Solpor</string>
     <string name="map_region_ash">Montes de Cinza</string>
     <string name="map_region_isles">Illas Caladas</string>
+    <string name="map_back">Volver</string>
+    <string name="map_next_isle">Seguinte illa</string>
+    <string name="map_first_isle">Primeira illa</string>
+    <string name="map_isle_of">Illa %1$d de %2$d</string>
+    <string name="map_press_ok">· preme OK ·</string>
+    <string name="map_isle_1">Illas do Oeste</string>
+    <string name="map_isle_2">Illas do Abrente</string>
+    <string name="map_isle_3">Illas de Brétema</string>
+    <string name="map_isle_region_1">Chaira dos Ventos</string>
+    <string name="map_isle_region_2">Val do Abrente</string>
+    <string name="map_isle_region_3">Costa de Brétema</string>
+    <string name="map_isle_sea_1">Mar Quedo</string>
+    <string name="map_isle_sea_2">Mar do Abrente</string>
+    <string name="map_isle_sea_3">Mar de Brétema</string>
 </resources>

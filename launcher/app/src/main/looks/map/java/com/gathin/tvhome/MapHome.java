@@ -29,8 +29,10 @@ import java.util.Locale;
 /**
  * Legend (Aspect.MAP): Home as an old hand-drawn map, over the same apps as the tiles. The dock's apps are castles
  * joined by dotted roads, with Launcher settings as one more; the D-pad jumps to the nearest place that way, OK opens
- * it. The greeting, clock and date sit in a cartouche; Inputs and the installed-app picker are two buttons top right;
- * a ribbon along the bottom names the focused place. The lands, mountains, forests, rivers and their names are made
+ * it. The greeting, clock and date sit in a cartouche; Inputs is a button top right; a ribbon along the bottom names
+ * the focused place. Every other app lives on the isles: a port on the coast (or ▼ from the lowest place, which lights
+ * the ribbon) sails there, and each isle holds up to fourteen of them as villages in three rows, with a port back and,
+ * when there are more, a port on to the next isle. Back sails home too. The lands, mountains, forests, rivers and their names are made
  * up and drawn once, in a 1280×720 map scaled to the screen. The tile grid stays underneath, loaded and hidden, so
  * the order, the dock, hidden apps and the reloads are Home's own; this only opens them.
  */
@@ -42,6 +44,12 @@ final class MapHome {
     private static final float[][] SLOTS = {{600, 330}, {800, 240}, {960, 390}, {830, 510}, {540, 540}, {340, 420}, {470, 380}};
     private static final float[] SETTINGS_AT = {1050, 210};
     private static final int SETTINGS = 7;
+    /** The other places' kinds: the port to the isles, an isle's port back and on, a village. */
+    private static final int PORT = 8, BACK = 9, NEXT = 10, VILLAGE = 11;
+    private static final float[] PORT_AT = {985, 592}, BACK_AT = {218, 520}, NEXT_AT = {1118, 500};
+    /** Villages on an isle, in three rows of five, five and four. */
+    private static final int PER_ISLE = 14;
+    private static final int[] ISLE_ROWS = {5, 5, 4};
     /** Roads between places, by slot (SETTINGS for Launcher settings). */
     private static final int[][] ROADS = {{0, 1}, {1, SETTINGS}, {0, 2}, {0, 3}, {3, 4}, {4, 5}};
 
@@ -57,22 +65,32 @@ final class MapHome {
     private final AppAdapter adapter;
     private final Actions actions;
     private final String clockFormat;
+    private final boolean motion;
     private final Typeface cinzel, cinzelBold, italic;
     private final Locale locale;
     private final FrameLayout view;
     private Places places;
+    private Backdrop backdrop;
+    /** The isle shown, from 0, or -1 for the main map. */
+    private int isle = -1;
+    /** The apps that are not castles, by their place in the grid: the isles' villages. */
+    private final List<Integer> rest = new ArrayList<>();
+    /** ▼ from the lowest place lit the ribbon: OK sails to the isles. */
+    private boolean ribbonOn;
+    private boolean sailing;
     private String greeting = "";
     private final List<Target> targets = new ArrayList<>();
     private int focused;
     /** The viewer has moved on the map: a reload keeps their place; before that the first app is focused. */
     private boolean moved;
 
-    private MapHome(Context ctx, MapTone p, AppAdapter adapter, String clockFormat, Actions actions) {
+    private MapHome(Context ctx, MapTone p, AppAdapter adapter, String clockFormat, boolean motion, Actions actions) {
         this.ctx = ctx;
         this.p = p;
         this.adapter = adapter;
         this.actions = actions;
         this.clockFormat = clockFormat;
+        this.motion = motion;
         cinzel = ctx.getResources().getFont(R.font.cinzel);
         cinzelBold = ctx.getResources().getFont(R.font.cinzel_bold);
         italic = Typeface.create(Typeface.SERIF, Typeface.ITALIC);
@@ -82,8 +100,8 @@ final class MapHome {
 
     /** Lays the map over Home's [root], as the last child. [greetingView] is Home's greeting, which the cartouche repeats. */
     static MapHome attach(Context ctx, MapTone p, FrameLayout root, AppAdapter adapter, TextView greetingView,
-                             String clockFormat, Actions actions) {
-        MapHome l = new MapHome(ctx, p, adapter, clockFormat, actions);
+                             String clockFormat, boolean motion, Actions actions) {
+        MapHome l = new MapHome(ctx, p, adapter, clockFormat, motion, actions);
         l.build();
         root.addView(l.view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         Overlay.isolate(root, l.view);
@@ -119,7 +137,8 @@ final class MapHome {
 
     private void build() {
         view.setClickable(true);   // touches never fall through to the hidden tiles
-        view.addView(new Backdrop(ctx), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        backdrop = new Backdrop(ctx);
+        view.addView(backdrop, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         places = new Places(ctx);
         view.addView(places, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
@@ -128,7 +147,7 @@ final class MapHome {
     private static final class Target {
         final String label;
         final float x, y;
-        final int slot;   // SLOTS index, SETTINGS, or -1 for a button
+        final int slot;   // SLOTS index, SETTINGS, PORT, BACK, NEXT, VILLAGE, or -1 for a button
         final Runnable run;
         final RectF box = new RectF();
 
@@ -141,62 +160,143 @@ final class MapHome {
         }
     }
 
+    private int isles() {
+        return (rest.size() + PER_ISLE - 1) / PER_ISLE;
+    }
+
     private void fill() {
         String was = moved && focused < targets.size() ? targets.get(focused).label : null;
         targets.clear();
+        rest.clear();
         int n = adapter.appCount();
         int end = Math.min(n, Math.max(adapter.dockFilled(), 0));
         if (end == 0) end = n;   // no dock: the first apps
         int slot = 0;
-        for (int i = 0; i < end && slot < MAX_APPS; i++) {
+        List<Target> castles = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
             if (adapter.isEmptyAt(i)) continue;
             final int pos = i;
-            targets.add(new Target(adapter.labelAt(i), SLOTS[slot][0], SLOTS[slot][1], slot, () -> adapter.launchAt(pos)));
-            slot++;
+            if (i < end && slot < MAX_APPS) {
+                castles.add(new Target(adapter.labelAt(i), SLOTS[slot][0], SLOTS[slot][1], slot, () -> adapter.launchAt(pos)));
+                slot++;
+            } else {
+                rest.add(i);
+            }
         }
-        targets.add(new Target(ctx.getString(R.string.look_settings), SETTINGS_AT[0], SETTINGS_AT[1], SETTINGS, () -> Overlay.openTvSettings(ctx)));
-        targets.add(new Target(ctx.getString(R.string.look_inputs), 0, 0, -1, () -> openScroll(false)));
-        targets.add(new Target(ctx.getString(R.string.map_all_apps), 0, 0, -1, () -> openScroll(true)));
+        if (isle >= isles()) isle = -1;
+        if (isle < 0) {
+            targets.addAll(castles);
+            targets.add(new Target(ctx.getString(R.string.look_settings), SETTINGS_AT[0], SETTINGS_AT[1], SETTINGS, () -> Overlay.openTvSettings(ctx)));
+            targets.add(new Target(ctx.getString(R.string.look_inputs), 0, 0, -1, () -> openScroll(false)));
+            if (!rest.isEmpty()) targets.add(new Target(ctx.getString(R.string.map_all_apps), PORT_AT[0], PORT_AT[1], PORT, () -> sail(0)));
+        } else {
+            villages();
+        }
+        if (isle >= 0 || rest.isEmpty()) ribbonOn = false;
         focused = 0;
         if (was != null) for (int i = 0; i < targets.size(); i++) if (targets.get(i).label.equals(was)) focused = i;
         places.layoutButtons();
         places.invalidate();
     }
 
-    /** An entry on the unrolled scroll: an input or an app. */
+    /** The current isle's villages in their rows, its port back and, with more isles, its port on. */
+    private void villages() {
+        MapDrawing.Rng r = new MapDrawing.Rng(57 + isle);
+        int from = isle * PER_ISLE, k = from;
+        for (int row = 0; row < ISLE_ROWS.length; row++) {
+            for (int col = 0; col < ISLE_ROWS[row] && k < rest.size() && k < from + PER_ISLE; col++, k++) {
+                final int pos = rest.get(k);
+                float x = 300 + (row == 2 ? 70 : 0) + col * 160 + (r.next() - 0.5f) * 36;
+                float y = 262 + row * 122 + (r.next() - 0.5f) * 30;
+                targets.add(new Target(adapter.labelAt(pos), x, y, VILLAGE, () -> adapter.launchAt(pos)));
+            }
+        }
+        targets.add(new Target(ctx.getString(R.string.map_back), BACK_AT[0], BACK_AT[1], BACK, () -> sail(-1)));
+        if (isles() > 1) {
+            boolean last = isle == isles() - 1;
+            targets.add(new Target(ctx.getString(last ? R.string.map_first_isle : R.string.map_next_isle), NEXT_AT[0], NEXT_AT[1], NEXT,
+                    () -> sail(last ? 0 : isle + 1)));
+        }
+    }
+
+    /**
+     * Sails to isle [to] (from 0), or home with -1: the map slides away and the next slides in under a ship, or with
+     * motion off the next is simply there.
+     */
+    private void sail(int to) {
+        if (sailing) return;
+        int from = isle;
+        boolean forward = to >= 0 && (from < 0 || to > from || (to == 0 && from == isles() - 1 && isles() > 1));
+        android.graphics.Bitmap shot = null;
+        if (motion && view.getWidth() > 0) {
+            try {
+                shot = android.graphics.Bitmap.createBitmap(view.getWidth(), view.getHeight(), android.graphics.Bitmap.Config.RGB_565);
+                view.draw(new Canvas(shot));
+            } catch (OutOfMemoryError e) {
+                shot = null;
+            }
+        }
+        isle = to;
+        ribbonOn = false;
+        moved = false;
+        fill();
+        backdrop.invalidate();
+        if (shot == null) return;
+        sailing = true;
+        android.widget.ImageView old = new android.widget.ImageView(ctx);
+        old.setImageBitmap(shot);
+        view.addView(old, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        Ship ship = new Ship(ctx, !forward);
+        view.addView(ship, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        float w = view.getWidth(), dir = forward ? 1 : -1;
+        final android.graphics.Bitmap bitmap = shot;
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        a.setDuration(1300);
+        a.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+        a.addUpdateListener(an -> {
+            float t = (float) an.getAnimatedValue();
+            old.setTranslationX(-dir * t * w);
+            backdrop.setTranslationX(dir * (1 - t) * w);
+            places.setTranslationX(dir * (1 - t) * w);
+            ship.t = t;
+            ship.invalidate();
+        });
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator an) {
+                view.removeView(old);
+                view.removeView(ship);
+                bitmap.recycle();
+                backdrop.setTranslationX(0);
+                places.setTranslationX(0);
+                sailing = false;
+                places.requestFocus();
+            }
+        });
+        a.start();
+    }
+
+    /** An entry on the unrolled scroll: an input. */
     private static final class Entry {
         final String label;
-        final int icon;          // an input's icon, or 0
-        final int position;      // an app's place in the adapter, or -1
+        final int icon;
         final Runnable run;
 
-        Entry(String label, int icon, int position, Runnable run) {
+        Entry(String label, int icon, Runnable run) {
             this.label = label;
             this.icon = icon;
-            this.position = position;
             this.run = run;
         }
     }
 
-    /** The scroll over the map: null when rolled up; otherwise the inputs (a list) or every app (a grid). */
+    /** The scroll of inputs over the map: null when rolled up. (The other apps are on the isles.) */
     private List<Entry> scroll;
-    private boolean scrollApps;
     private int scrollIndex, scrollTop;
 
-    private void openScroll(boolean apps) {
+    private void openScroll(boolean unused) {
         List<Entry> out = new ArrayList<>();
-        if (apps) {
-            for (int i = 0; i < adapter.appCount(); i++) {
-                if (adapter.isEmptyAt(i)) continue;
-                final int pos = i;
-                out.add(new Entry(adapter.labelAt(i), 0, i, () -> adapter.launchAt(pos)));
-            }
-        } else {
-            actions.listInputs((icon, label, state, open) -> out.add(new Entry(label, icon, -1, open)));
-        }
+        actions.listInputs((icon, label, state, open) -> out.add(new Entry(label, icon, open)));
         if (out.isEmpty()) return;
         scroll = out;
-        scrollApps = apps;
         scrollIndex = 0;
         scrollTop = 0;
         places.invalidate();
@@ -302,17 +402,24 @@ final class MapHome {
             canvas.save();
             canvas.scale(getWidth() / MAP_W, getHeight() / MAP_H);
             roads(canvas);
-            for (int i = 0; i < targets.size(); i++) if (targets.get(i).slot != -1 && i != focused) castle(canvas, targets.get(i), false);
-            if (targets.get(focused).slot != -1) castle(canvas, targets.get(focused), true);
-            for (int i = 0; i < targets.size(); i++) if (targets.get(i).slot == -1) button(canvas, targets.get(i), i == focused);
+            boolean lit = !ribbonOn && scroll == null;
+            for (int i = 0; i < targets.size(); i++) if (targets.get(i).slot != -1 && !(lit && i == focused)) place(canvas, targets.get(i), false);
+            if (lit && targets.get(focused).slot != -1) place(canvas, targets.get(focused), true);
+            for (int i = 0; i < targets.size(); i++) if (targets.get(i).slot == -1) button(canvas, targets.get(i), lit && i == focused);
             cartouche(canvas);
-            ribbon(canvas, scroll != null ? scroll.get(scrollIndex).label : targets.get(focused).label);
+            if (scroll != null) ribbon(canvas, scroll.get(scrollIndex).label, ctx.getString(R.string.map_travel), false);
+            else if (ribbonOn) ribbon(canvas, ctx.getString(R.string.map_all_apps), ctx.getString(R.string.map_press_ok), true);
+            else {
+                Target t = targets.get(focused);
+                boolean port = t.slot == PORT || t.slot == BACK || t.slot == NEXT || t.slot == -1;
+                ribbon(canvas, t.label, ctx.getString(port ? R.string.map_press_ok : R.string.map_travel), false);
+            }
             if (scroll != null) scroll(canvas);
             canvas.restore();
         }
 
         private float[] at(int slot) {
-            return slot == SETTINGS ? SETTINGS_AT : SLOTS[slot];
+            return slot == SETTINGS ? SETTINGS_AT : slot == PORT ? PORT_AT : SLOTS[slot];
         }
 
         private boolean has(int slot) {
@@ -331,6 +438,11 @@ final class MapHome {
 
         private void roads(Canvas canvas) {
             road.setColor(alpha(p.ink, 0.75f));
+            if (isle >= 0) {
+                isleRoads(canvas);
+                return;
+            }
+            if (has(PORT) && has(3)) link(canvas, 3, PORT);
             for (int[] r : ROADS) link(canvas, r[0], r[1]);
             if (has(6)) {
                 link(canvas, 5, 6);
@@ -338,6 +450,122 @@ final class MapHome {
             } else {
                 link(canvas, 5, 0);
             }
+        }
+
+        /** An isle's roads: along each row of villages, between the rows' first ones, and to the two ports. */
+        private void isleRoads(Canvas canvas) {
+            List<Target> v = new ArrayList<>();
+            Target back = null, next = null;
+            for (Target t : targets) {
+                if (t.slot == VILLAGE) v.add(t);
+                else if (t.slot == BACK) back = t;
+                else if (t.slot == NEXT) next = t;
+            }
+            int k = 0;
+            int[] firsts = new int[ISLE_ROWS.length], lasts = new int[ISLE_ROWS.length];
+            java.util.Arrays.fill(firsts, -1);
+            java.util.Arrays.fill(lasts, -1);
+            for (int row = 0; row < ISLE_ROWS.length && k < v.size(); row++) {
+                firsts[row] = k;
+                for (int col = 0; col < ISLE_ROWS[row] && k < v.size(); col++, k++) {
+                    lasts[row] = k;
+                    if (col > 0) road(canvas, v.get(k - 1), v.get(k), -14);
+                }
+            }
+            for (int row = 1; row < ISLE_ROWS.length; row++) if (firsts[row] >= 0) road(canvas, v.get(firsts[row - 1]), v.get(firsts[row]), 0);
+            if (back != null && !v.isEmpty()) road(canvas, back, v.get(firsts[1] >= 0 ? firsts[1] : 0), 0);
+            if (next != null && !v.isEmpty()) road(canvas, v.get(lasts[1] >= 0 ? lasts[1] : lasts[0]), next, 0);
+        }
+
+        private void road(Canvas canvas, Target a, Target b, float bend) {
+            path.reset();
+            path.moveTo(a.x, a.y);
+            path.quadTo((a.x + b.x) / 2, (a.y + b.y) / 2 + bend, b.x, b.y);
+            canvas.drawPath(path, road);
+        }
+
+        private void place(Canvas canvas, Target t, boolean on) {
+            if (t.slot == VILLAGE) village(canvas, t, on);
+            else if (t.slot == PORT || t.slot == BACK || t.slot == NEXT) port(canvas, t, on);
+            else castle(canvas, t, on);
+        }
+
+        private void glow(Canvas canvas, float x, float y) {
+            Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+            glow.setShader(new RadialGradient(x, y, 46, alpha(p.accent, 0.55f), p.accent & 0xFFFFFF, Shader.TileMode.CLAMP));
+            canvas.drawCircle(x, y, 46, glow);
+        }
+
+        /** Two small houses. */
+        private void village(Canvas canvas, Target t, boolean on) {
+            float k = on ? 1.35f : 1f;
+            if (on) glow(canvas, t.x, t.y - 8);
+            canvas.save();
+            canvas.translate(t.x, t.y);
+            canvas.scale(k, k);
+            Paint body = fill(on ? p.accent : p.land2), line = stroke(p.ink, 1.4f);
+            float[][] houses = {{-9, 10}, {5, 14}};
+            for (float[] h : houses) {
+                path.reset();
+                path.moveTo(h[0] - 6, 0);
+                path.lineTo(h[0] - 6, -h[1] + 6);
+                path.lineTo(h[0], -h[1] - 3);
+                path.lineTo(h[0] + 6, -h[1] + 6);
+                path.lineTo(h[0] + 6, 0);
+                path.close();
+                canvas.drawPath(path, body);
+                canvas.drawPath(path, line);
+            }
+            canvas.restore();
+            name(canvas, t, on, t.y + 6);
+        }
+
+        /** A pier with a ship moored at it; an isle's port back faces the other way. */
+        private void port(Canvas canvas, Target t, boolean on) {
+            if (on) glow(canvas, t.x, t.y - 4);
+            canvas.save();
+            canvas.translate(t.x, t.y);
+            if (t.slot == BACK) canvas.scale(-1, 1);
+            float k = on ? 1.25f : 1f;
+            canvas.scale(k, k);
+            int ink = on ? p.accent : p.ink;
+            Paint line = stroke(ink, 2f);
+            canvas.drawLine(-30, 12, 8, 12, line);
+            for (float px : new float[]{-24, -12, 0}) canvas.drawLine(px, 12, px, 20, line);
+            path.reset();
+            path.moveTo(4, 2);
+            path.lineTo(34, 2);
+            path.lineTo(28, 11);
+            path.lineTo(10, 11);
+            path.close();
+            canvas.drawPath(path, fill(ink));
+            canvas.drawLine(19, 2, 19, -24, line);
+            path.reset();
+            path.moveTo(20, -23);
+            path.lineTo(32, -4);
+            path.lineTo(20, -4);
+            path.close();
+            canvas.drawPath(path, fill(on ? p.onAccent : p.land2));
+            canvas.drawPath(path, stroke(ink, 1.2f));
+            canvas.restore();
+            name(canvas, t, on, t.y + 26);
+        }
+
+        /** A place's name, on a patch of the labels' ground, its top at [y]. */
+        private void name(Canvas canvas, Target t, boolean on, float y) {
+            text.setTypeface(on ? cinzelBold : cinzel);
+            text.setTextSize(on ? 20 : 14);
+            text.setLetterSpacing(0.08f);
+            String name = TextUtils.ellipsize(t.label, new android.text.TextPaint(text), 170, TextUtils.TruncateAt.END).toString();
+            float w = text.measureText(name);
+            Paint.FontMetrics fm = text.getFontMetrics();
+            r.set(t.x - w / 2 - 9, y, t.x + w / 2 + 9, y + (fm.descent - fm.ascent) + 4);
+            canvas.drawRect(r, fill(p.card));
+            if (on) canvas.drawRect(r, stroke(p.accent, 1.5f));
+            text.setColor(on ? p.accent : p.ink);
+            text.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(name, t.x, y + 2 - fm.ascent, text);
+            text.setTextAlign(Paint.Align.LEFT);
         }
 
         private void castle(Canvas canvas, Target t, boolean on) {
@@ -424,6 +652,11 @@ final class MapHome {
             String date = DateFormat.format(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), now).toString();
             if (!date.isEmpty()) date = date.substring(0, 1).toUpperCase(locale) + date.substring(1);
             String hello = greeting.isEmpty() ? "" : greeting.substring(0, 1).toUpperCase(locale) + greeting.substring(1).toLowerCase(locale);
+            if (isle >= 0) {
+                int[] names = {R.string.map_isle_1, R.string.map_isle_2, R.string.map_isle_3};
+                hello = ctx.getString(names[isle % names.length]);
+                date = ctx.getString(R.string.map_isle_of, isle + 1, isles());
+            }
             text.setTextAlign(Paint.Align.CENTER);
             text.setTypeface(cinzelBold);
             text.setTextSize(52);
@@ -458,7 +691,7 @@ final class MapHome {
             text.setTextAlign(Paint.Align.LEFT);
         }
 
-        private void ribbon(Canvas canvas, String name) {
+        private void ribbon(Canvas canvas, String name, String travel, boolean lit) {
             float l = 390, rt = MAP_W - 390, t = MAP_H - 30 - 56, b = MAP_H - 30, notch = (rt - l) * 0.04f;
             path.reset();
             path.moveTo(l, t);
@@ -469,7 +702,10 @@ final class MapHome {
             path.lineTo(l + notch, (t + b) / 2);
             path.close();
             canvas.drawPath(path, fill(p.accent));
-            String travel = ctx.getString(R.string.map_travel);
+            if (lit) {
+                canvas.drawPath(path, stroke(p.onAccent, 2.5f));
+                canvas.drawPath(path, fill(alpha(p.onAccent, 0.12f)));
+            }
             text.setTypeface(cinzelBold);
             text.setTextSize(24);
             text.setLetterSpacing(0.12f);
@@ -519,8 +755,8 @@ final class MapHome {
         // The unrolled scroll: a parchment between two wooden rollers, its title over a flourish, the entries in ink
         // with the chosen one in the seal's red; a list of inputs or a grid of every app with their banners.
         private final float SL = 250, ST = 92, SR = 1030, SB = 628;
-        private final int APP_COLS = 4, APP_ROWS = 3, INPUT_ROWS = 7;
-        private final float ROW_H = 54, CELL_H = 126;
+        private final int INPUT_ROWS = 7;
+        private final float ROW_H = 54;
 
         private void roller(Canvas canvas, float y) {
             r.set(SL - 22, y - 16, SR + 22, y + 16);
@@ -544,7 +780,7 @@ final class MapHome {
             roller(canvas, ST);
             roller(canvas, SB);
             // Title and flourish.
-            String title = ctx.getString(scrollApps ? R.string.map_all_apps : R.string.look_inputs);
+            String title = ctx.getString(R.string.look_inputs);
             text.setTypeface(cinzelBold);
             text.setTextSize(30);
             text.setLetterSpacing(0.12f);
@@ -562,8 +798,7 @@ final class MapHome {
             path.lineTo(cx - 7, fy);
             path.close();
             canvas.drawPath(path, fill(p.accent));
-            if (scrollApps) appGrid(canvas);
-            else inputList(canvas);
+            inputList(canvas);
             text.setTypeface(italic);
             text.setTextSize(14);
             text.setLetterSpacing(0.05f);
@@ -604,60 +839,16 @@ final class MapHome {
             text.setTextAlign(Paint.Align.CENTER);
         }
 
-        private final android.graphics.Rect saved = new android.graphics.Rect();
-
-        private void appGrid(Canvas canvas) {
-            float left = SL + 40, top = ST + 104, cw = (SR - SL - 80) / APP_COLS;
-            for (int i = scrollTop * APP_COLS; i < Math.min(scroll.size(), (scrollTop + APP_ROWS) * APP_COLS); i++) {
-                Entry e = scroll.get(i);
-                boolean on = i == scrollIndex;
-                int row = i / APP_COLS - scrollTop, col = i % APP_COLS;
-                float x = left + col * cw, y = top + row * CELL_H;
-                float bw = cw - 34, bh = bw * 9 / 16, bx = x + 17, by = y + 6;
-                r.set(bx - 4, by - 4, bx + bw + 4, by + bh + 4);
-                canvas.drawRect(r, fill(alpha(p.ink, 0.12f)));
-                if (on) canvas.drawRect(r, stroke(p.accent, 4f));
-                android.graphics.drawable.Drawable art = adapter.artworkAt(e.position);
-                if (art != null) {
-                    int iw = art.getIntrinsicWidth(), ih = art.getIntrinsicHeight();
-                    float sc = iw > 0 && ih > 0 ? Math.min(bw / iw, bh / ih) : 0;
-                    if (sc > 0) {
-                        float dw = iw * sc, dh = ih * sc;
-                        art.copyBounds(saved);
-                        art.setBounds(Math.round(bx + (bw - dw) / 2), Math.round(by + (bh - dh) / 2),
-                                Math.round(bx + (bw + dw) / 2), Math.round(by + (bh + dh) / 2));
-                        art.draw(canvas);
-                        art.setBounds(saved);
-                    }
-                }
-                text.setTypeface(on ? cinzelBold : cinzel);
-                text.setTextSize(13);
-                text.setLetterSpacing(0.06f);
-                text.setColor(on ? p.accent : p.ink);
-                text.setTextAlign(Paint.Align.CENTER);
-                String name = TextUtils.ellipsize(e.label, new android.text.TextPaint(text), bw, TextUtils.TruncateAt.END).toString();
-                canvas.drawText(name, x + cw / 2, by + bh + 24, text);
-            }
-            // More rows above or below: small arrows on the parchment.
-            text.setTypeface(cinzelBold);
-            text.setTextSize(16);
-            text.setColor(alpha(p.ink, 0.7f));
-            if (scrollTop > 0) canvas.drawText("▲", SR - 40, top + 12, text);
-            if ((scrollTop + APP_ROWS) * APP_COLS < scroll.size()) canvas.drawText("▼", SR - 40, top + APP_ROWS * CELL_H - 10, text);
-        }
-
         private boolean scrollKey(int keyCode, KeyEvent event) {
             int n = scroll.size(), i = scrollIndex;
-            int cols = scrollApps ? APP_COLS : 1, rows = scrollApps ? APP_ROWS : INPUT_ROWS;
+            int cols = 1, rows = INPUT_ROWS;
             switch (keyCode) {
                 case KeyEvent.KEYCODE_BACK:
                 case KeyEvent.KEYCODE_ESCAPE:
                     closeScroll();
                     return true;
-                case KeyEvent.KEYCODE_DPAD_LEFT: if (scrollApps && i % cols > 0) i--; break;
-                case KeyEvent.KEYCODE_DPAD_RIGHT: if (scrollApps && i % cols < cols - 1 && i + 1 < n) i++; break;
                 case KeyEvent.KEYCODE_DPAD_UP: if (i - cols >= 0) i -= cols; break;
-                case KeyEvent.KEYCODE_DPAD_DOWN: if (i + cols < n) i += cols; else if (scrollApps && i / cols < (n - 1) / cols) i = n - 1; break;
+                case KeyEvent.KEYCODE_DPAD_DOWN: if (i + cols < n) i += cols; break;
                 case KeyEvent.KEYCODE_DPAD_CENTER:
                 case KeyEvent.KEYCODE_ENTER:
                 case KeyEvent.KEYCODE_NUMPAD_ENTER:
@@ -679,14 +870,44 @@ final class MapHome {
         }
 
         @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+            if (sailing) return true;
             if (scroll != null) return scrollKey(keyCode, event);
             if (targets.isEmpty()) return super.onKeyDown(keyCode, event);
+            if (isle >= 0 && (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE)) {
+                sail(-1);
+                return true;
+            }
+            if (ribbonOn) {
+                switch (keyCode) {
+                    case KeyEvent.KEYCODE_DPAD_UP:
+                    case KeyEvent.KEYCODE_BACK:
+                    case KeyEvent.KEYCODE_ESCAPE:
+                        ribbonOn = false;
+                        invalidate();
+                        return true;
+                    case KeyEvent.KEYCODE_DPAD_CENTER:
+                    case KeyEvent.KEYCODE_ENTER:
+                    case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                        if (event.getRepeatCount() == 0) sail(0);
+                        return true;
+                    default:
+                        return true;
+                }
+            }
             int next = -1;
             switch (keyCode) {
                 case KeyEvent.KEYCODE_DPAD_LEFT: next = nearest(-1, 0); break;
                 case KeyEvent.KEYCODE_DPAD_RIGHT: next = nearest(1, 0); break;
                 case KeyEvent.KEYCODE_DPAD_UP: next = nearest(0, -1); break;
-                case KeyEvent.KEYCODE_DPAD_DOWN: next = nearest(0, 1); break;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    next = nearest(0, 1);
+                    // Nothing further down on the main map: the ribbon lights up, a short way to the isles.
+                    if (next < 0 && isle < 0 && !rest.isEmpty()) {
+                        ribbonOn = true;
+                        invalidate();
+                        return true;
+                    }
+                    break;
                 case KeyEvent.KEYCODE_DPAD_CENTER:
                 case KeyEvent.KEYCODE_ENTER:
                 case KeyEvent.KEYCODE_NUMPAD_ENTER:
@@ -719,7 +940,54 @@ final class MapHome {
         @Override protected void onDraw(Canvas canvas) {
             canvas.save();
             canvas.scale(getWidth() / MAP_W, getHeight() / MAP_H);
-            MapDrawing.draw(canvas, p, italic, cinzelBold, ctx);
+            if (isle < 0) MapDrawing.draw(canvas, p, italic, cinzelBold, ctx);
+            else MapDrawing.drawIsle(canvas, p, italic, cinzelBold, ctx, isle);
+            canvas.restore();
+        }
+    }
+
+    /** The ship crossing between the maps while they slide, [t] from 0 to 1; [back] sails the other way. */
+    private final class Ship extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path hull = new Path();
+        private final boolean back;
+        float t;
+
+        Ship(Context c, boolean back) {
+            super(c);
+            this.back = back;
+            setFocusable(false);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float s = getWidth() / MAP_W;
+            canvas.save();
+            canvas.translate(getWidth() / 2f + (float) Math.sin(t * Math.PI) * 24 * s * (back ? -1 : 1), getHeight() / 2f + (float) Math.sin(t * 14) * 4 * s);
+            canvas.scale(s * 2.2f * (back ? -1 : 1), s * 2.2f);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(p.ink);
+            hull.reset();
+            hull.moveTo(-16, 0);
+            hull.lineTo(16, 0);
+            hull.lineTo(10, 9);
+            hull.lineTo(-10, 9);
+            hull.close();
+            canvas.drawPath(hull, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.6f);
+            canvas.drawLine(0, 0, 0, -28, paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(p.card);
+            hull.reset();
+            hull.moveTo(1, -27);
+            hull.lineTo(15, -5);
+            hull.lineTo(1, -5);
+            hull.close();
+            canvas.drawPath(hull, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setColor(p.ink);
+            paint.setStrokeWidth(1f);
+            canvas.drawPath(hull, paint);
             canvas.restore();
         }
     }

@@ -28,6 +28,20 @@ final class MapDrawing {
             {{990, 672}, {1030, 662}, {1046, 684}, {1004, 694}},
     };
 
+    /**
+     * The isles the other apps live on (MapHome's "isles"), one shape after another as the archipelago grows. Each
+     * leaves the middle open for three rows of villages, a coast on the left for the way back and one on the right
+     * for the next isle.
+     */
+    private static final float[][][] ISLE_SHAPES = {
+            {{300, 150}, {460, 118}, {640, 135}, {800, 110}, {960, 128}, {1090, 168}, {1150, 260}, {1132, 360}, {1162, 450},
+                    {1100, 545}, {960, 592}, {800, 575}, {640, 604}, {480, 582}, {330, 566}, {222, 505}, {196, 400}, {222, 300}, {250, 210}},
+            {{280, 170}, {420, 128}, {600, 150}, {760, 120}, {930, 140}, {1080, 150}, {1160, 240}, {1150, 340}, {1170, 440},
+                    {1120, 540}, {990, 600}, {830, 580}, {680, 610}, {520, 588}, {360, 590}, {230, 520}, {205, 420}, {230, 320}, {230, 230}},
+            {{320, 140}, {500, 130}, {660, 112}, {820, 135}, {980, 118}, {1110, 180}, {1160, 290}, {1140, 380}, {1166, 470},
+                    {1080, 560}, {930, 585}, {780, 596}, {620, 580}, {460, 600}, {320, 560}, {210, 490}, {200, 380}, {236, 280}, {270, 200}},
+    };
+
     private MapDrawing() {
     }
 
@@ -338,5 +352,111 @@ final class MapDrawing {
         canvas.restore();
         text.setColor(alpha(p.ink, 0.8f));
         label(canvas, text, ctx.getString(R.string.map_leagues), 1086, 640, 13, 2, 0, false);
+    }
+
+    /** One of the isles, [isle] counted from 0: sea, the land, a range of peaks, two woods, a river, names, the frame, a compass. */
+    static void drawIsle(Canvas canvas, MapTone p, Typeface italic, Typeface bold, Context ctx, int isle) {
+        int k = isle % ISLE_SHAPES.length;
+        Rng r = new Rng(31 + isle);
+        float[][] land = rough(ISLE_SHAPES[k], r, 3);
+        Path lands = new Path();
+        closed(lands, land);
+        canvas.drawColor(p.sea);
+        Paint grain = fill(alpha(p.ink, 0.07f));
+        for (int i = 0; i < 1400; i++) {
+            float x = r.next() * 1280, y = r.next() * 720, s = 0.5f + r.next() * 0.9f;
+            canvas.drawRect(Math.round(x), Math.round(y), Math.round(x) + s, Math.round(y) + s, grain);
+        }
+        Path waves = new Path();
+        for (int i = 0; i < 140; i++) {
+            float x = 30 + r.next() * 1220, y = 30 + r.next() * 660;
+            if (inside(land, x, y) || inside(land, x + 14, y) || inside(land, x - 14, y)) continue;
+            if ((x < 340 && y < 190) || (x > 380 && x < 900 && y > 630)) continue;
+            x = Math.round(x);
+            y = Math.round(y);
+            waves.moveTo(x, y);
+            waves.quadTo(x + 4, y - 4, x + 8, y);
+            waves.quadTo(x + 12, y + 4, x + 16, y);
+        }
+        canvas.drawPath(waves, stroke(alpha(p.ink, 0.35f), 1.2f));
+        canvas.drawPath(lands, stroke(alpha(p.ink, 0.05f), 34));
+        canvas.drawPath(lands, stroke(alpha(p.ink, 0.06f), 22));
+        canvas.drawPath(lands, stroke(alpha(p.ink, 0.09f), 12));
+        canvas.drawPath(lands, fill(p.land));
+        canvas.drawPath(lands, stroke(alpha(p.ink, 0.85f), 2.2f));
+
+        Path river = new Path();
+        float rx = 740 + (isle % 2) * 60;
+        river.moveTo(rx, 196);
+        river.cubicTo(rx - 14, 270, rx + 34, 330, rx + 10, 400);
+        river.cubicTo(rx - 10, 470, rx + 40, 520, rx + 20, 600);
+        canvas.drawPath(river, stroke(alpha(p.water, 0.9f), 3));
+        canvas.drawPath(river, stroke(alpha(p.ink, 0.5f), 0.8f));
+
+        List<Peak> peaks = new ArrayList<>();
+        range(peaks, r, 560 + (isle % 2) * 80, 190, 900 + (isle % 2) * 80, 176, 11, 22, 38);
+        Collections.sort(peaks, (a, b) -> Float.compare(a.y, b.y));
+        List<float[]> trees = new ArrayList<>();
+        forest(trees, r, 1030, 230, 46, 22, 18);
+        forest(trees, r, 430, 572, 60, 14, 20);
+        Collections.sort(trees, (a, b) -> Float.compare(a[1], b[1]));
+        Paint face = fill(p.land2);
+        Paint edge = stroke(p.ink, 1.6f);
+        Paint hatch = stroke(alpha(p.ink, 0.7f), 1f);
+        Path m = new Path();
+        for (Peak pk : peaks) {
+            float w = pk.h * 1.7f, H = pk.h + 4, ox = pk.x - w / 2 - 2, oy = pk.y - H;
+            float lx = ox + 2, cx = ox + w / 2 + 2, rxx = ox + w + 2, by = oy + H, ty = oy + 4;
+            m.reset();
+            m.moveTo(lx, by);
+            m.lineTo(cx, ty);
+            m.lineTo(rxx, by);
+            m.close();
+            canvas.drawPath(m, face);
+            canvas.drawPath(m, edge);
+            m.reset();
+            for (int j = 1; j <= 5; j++) {
+                float f = j / 6f, sx = cx + (rxx - cx) * f, sy = ty + (by - ty) * f;
+                m.moveTo(sx, sy);
+                m.lineTo(sx - 3 - f * 4, by);
+            }
+            canvas.drawPath(m, hatch);
+        }
+        Paint crown = fill(p.tree);
+        Paint ink = stroke(p.ink, 1.1f);
+        Paint trunk = stroke(p.ink, 1.3f);
+        for (float[] t : trees) {
+            canvas.drawLine(t[0], t[1], t[0], t[1] - 6, trunk);
+            canvas.drawCircle(t[0], t[1] - 10, t[2], crown);
+            canvas.drawCircle(t[0], t[1] - 10, t[2], ink);
+        }
+        Paint stain = new Paint(Paint.ANTI_ALIAS_FLAG);
+        stain.setShader(new RadialGradient(1100, 120, 180, new int[]{alpha(p.stain, 0.3f), alpha(p.stain, 0f)}, null, Shader.TileMode.CLAMP));
+        canvas.drawCircle(1100, 120, 180, stain);
+
+        Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+        text.setTypeface(italic);
+        text.setColor(alpha(p.ink, 0.72f));
+        int[] regions = {R.string.map_isle_region_1, R.string.map_isle_region_2, R.string.map_isle_region_3};
+        int[] seas = {R.string.map_isle_sea_1, R.string.map_isle_sea_2, R.string.map_isle_sea_3};
+        label(canvas, text, ctx.getString(regions[k]), 400, 300, 17, 6, -2, false);
+        label(canvas, text, ctx.getString(seas[k]), 1010, 640, 18, 5, -10, false);
+
+        canvas.drawRect(14, 14, 1266, 706, stroke(alpha(p.ink, 0.8f), 2.5f));
+        canvas.drawRect(22, 22, 1258, 698, stroke(alpha(p.ink, 0.6f), 1f));
+        canvas.save();
+        canvas.translate(1180, 110);
+        canvas.drawCircle(0, 0, 36, stroke(alpha(p.ink, 0.8f), 1.4f));
+        Path rose = new Path();
+        star(rose, 8, 32, 6, -Math.PI / 2);
+        canvas.drawPath(rose, fill(alpha(p.ink, 0.6f)));
+        canvas.drawPath(rose, stroke(alpha(p.ink, 0.85f), 1f));
+        canvas.drawCircle(0, 0, 3.5f, fill(p.accent));
+        canvas.restore();
+        Paint n = new Paint(Paint.ANTI_ALIAS_FLAG);
+        n.setTypeface(bold);
+        n.setTextSize(13);
+        n.setColor(p.ink);
+        canvas.drawText("N", 1175, 66, n);
     }
 }

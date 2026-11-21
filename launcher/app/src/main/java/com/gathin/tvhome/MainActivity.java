@@ -1052,7 +1052,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             ((View) clockBlock.getParent().getParent()).setVisibility(View.INVISIBLE);
             glass.setVisibility(View.GONE);
             mapHome = MapHome.attach(this, MapTone.of(getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE)
-                            .getString(MapTone.KEY, null)), root, adapter, greeting, clockFormat,
+                            .getString(MapTone.KEY, null)), root, adapter, greeting, clockFormat, animations && !reducedMotion,
                     new MapHome.Actions() {
                         @Override public void listInputs(DuneHome.InputSink sink) { MainActivity.this.listInputs(sink); }
                         @Override public void launcherSettings() { openLauncherSettings(); }

@@ -13,4 +13,18 @@
     <string name="map_region_sea">Sea of Dusk</string>
     <string name="map_region_ash">Ash Mountains</string>
     <string name="map_region_isles">Silent Isles</string>
+    <string name="map_back">Back</string>
+    <string name="map_next_isle">Next isle</string>
+    <string name="map_first_isle">First isle</string>
+    <string name="map_isle_of">Isle %1$d of %2$d</string>
+    <string name="map_press_ok">· press OK ·</string>
+    <string name="map_isle_1">Western Isles</string>
+    <string name="map_isle_2">Isles of Dawn</string>
+    <string name="map_isle_3">Misty Isles</string>
+    <string name="map_isle_region_1">Plain of Winds</string>
+    <string name="map_isle_region_2">Vale of Dawn</string>
+    <string name="map_isle_region_3">Misty Shore</string>
+    <string name="map_isle_sea_1">Still Sea</string>
+    <string name="map_isle_sea_2">Sea of Dawn</string>
+    <string name="map_isle_sea_3">Sea of Mist</string>
 </resources>

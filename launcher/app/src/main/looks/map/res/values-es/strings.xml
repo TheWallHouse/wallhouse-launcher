@@ -13,4 +13,18 @@
     <string name="map_region_sea">Mar del Ocaso</string>
     <string name="map_region_ash">Montes de Ceniza</string>
     <string name="map_region_isles">Islas Calladas</string>
+    <string name="map_back">Volver</string>
+    <string name="map_next_isle">Siguiente isla</string>
+    <string name="map_first_isle">Primera isla</string>
+    <string name="map_isle_of">Isla %1$d de %2$d</string>
+    <string name="map_press_ok">· pulsa OK ·</string>
+    <string name="map_isle_1">Islas del Oeste</string>
+    <string name="map_isle_2">Islas del Alba</string>
+    <string name="map_isle_3">Islas de Bruma</string>
+    <string name="map_isle_region_1">Llanura de los Vientos</string>
+    <string name="map_isle_region_2">Valle del Alba</string>
+    <string name="map_isle_region_3">Costa de Bruma</string>
+    <string name="map_isle_sea_1">Mar Quieto</string>
+    <string name="map_isle_sea_2">Mar del Alba</string>
+    <string name="map_isle_sea_3">Mar de Bruma</string>
 </resources>

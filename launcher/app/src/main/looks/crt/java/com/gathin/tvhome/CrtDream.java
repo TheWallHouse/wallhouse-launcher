@@ -88,7 +88,11 @@ final class CrtDream extends LookDream {
         long half = SystemClock.uptimeMillis() / 500;
         if (half % 2 == 0) {
             glow.setStyle(Paint.Style.FILL);
-            c.drawRect(x + w + 24, 255, x + w + 74, 420, glow);
+            // Del alto de las cifras, no más: antes sobresalía por arriba.
+            android.graphics.Rect digits = new android.graphics.Rect();
+            glow.setTextSize(250);
+            glow.getTextBounds("0", 0, 1, digits);
+            c.drawRect(x + w + 24, 420 + digits.top, x + w + 74, 420 + digits.bottom, glow);
         }
         // The log: the last four lines, a new one every few seconds.
         long n = System.currentTimeMillis() / LINE_MS;

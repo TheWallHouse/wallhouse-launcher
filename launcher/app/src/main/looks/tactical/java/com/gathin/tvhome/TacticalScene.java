@@ -145,7 +145,9 @@ final class TacticalScene {
         float w = paint.measureText(text);
         float size = paint.getTextSize();
         float spread = glitch * size * 0.05f;   // how far the coloured copies and the bands move
-        int layer = c.saveLayer(x - 4 - spread * 3, top - 4, x + w + cut + 8 + spread * 3, bottom + 8, null);
+        // La capa abarca la letra entera (ascent..descent): con top-4 se cortaba la parte de arriba en tamaños grandes.
+        float layerTop = y + fm.ascent - 4, layerBottom = y + fm.descent + 8;
+        int layer = c.saveLayer(x - 4 - spread * 3, layerTop, x + w + cut + 8 + spread * 3, layerBottom, null);
         paint.setShader(null);
         // The bands: without a glitch, two (above and below the cut); with one, a few more, each thrown sideways.
         Random r = new Random(seed);
@@ -181,7 +183,7 @@ final class TacticalScene {
         stripes.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
         stripes.setColor(0x73000000);
         float step = Math.max(3f, size / 22f);
-        for (float yy = top; yy < bottom + 4; yy += step) c.drawRect(x - 4 - spread * 3, yy, x + w + cut + 8 + spread * 3, yy + step * 0.22f, stripes);
+        for (float yy = layerTop; yy < layerBottom; yy += step) c.drawRect(x - 4 - spread * 3, yy, x + w + cut + 8 + spread * 3, yy + step * 0.22f, stripes);
         c.restoreToCount(layer);
     }
 }

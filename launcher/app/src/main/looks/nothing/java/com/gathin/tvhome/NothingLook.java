@@ -29,6 +29,19 @@ final class NothingLook {
         return UiFont.get(ctx, R.string.font_dot);
     }
 
+    /**
+     * Doto's dots spill out of their letter's box, and the first one was cut in half. There are two cuts: TextView
+     * clips the text to its padding and the parent clips to the view. A padding puts the dots inside the view and a
+     * transparent shadow as wide widens TextView's clip to it; [keepPlace] moves the view back so the text stays put.
+     */
+    private static void bleed(TextView t, boolean keepPlace) {
+        float bleed = t.getTextSize() * 0.12f;
+        int pad = Math.round(bleed);
+        t.setPadding(t.getPaddingLeft() + pad, t.getPaddingTop(), t.getPaddingRight() + pad, t.getPaddingBottom());
+        t.setShadowLayer(bleed, 0, 0, 0x01000000);
+        if (keepPlace) t.setTranslationX(t.getTranslationX() - pad);
+    }
+
     private static int dp(android.content.Context ctx, float v) {
         return Math.round(v * ctx.getResources().getDisplayMetrics().density);
     }
@@ -52,6 +65,7 @@ final class NothingLook {
         if (clock != null) {
             clock.setTypeface(dot);
             clock.setTextColor(RED);
+            bleed(clock, true);
         }
         TextView date = a.findViewById(R.id.date);
         if (date != null) {
@@ -89,6 +103,9 @@ final class NothingLook {
         Typeface dot = dot(root.getContext());
         for (TextClock c : found) c.setTypeface(dot);
         found.get(0).setTextColor(RED);
+        // Los puntos de la tipografía se salen de la caja de la letra: el pie del "1" salía cortado.
+        TextClock time = found.get(0);
+        bleed(time, false);
         TextClock date = found.get(2);
         if (date.getParent() instanceof LinearLayout) {
             LinearLayout column = (LinearLayout) date.getParent();

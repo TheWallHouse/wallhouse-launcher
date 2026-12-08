@@ -27,6 +27,13 @@ final class TerminalDream extends LookDream {
     private static final String RAMP = " .·:-=+*%#@";
     private static final int LEVELS = RAMP.length();
     private static final int DISK = 4000, STARS = 500;
+    /** One turn of the spiral arms every ARM_MS × 2π ms (about 50 s). */
+    private static final float ARM_MS = 8000f;
+    /** The ring's bright patches turn 1 rad every RING_MS ms; drawn in RING_SLICES slices. */
+    private static final float RING_MS = 1900f;
+    private static final int RING_SLICES = 72;
+    /** The corner with the prompt, the time and the date stays clear of stars, in cells; with a soft edge. */
+    private static final int CLEAR_COLS = 50, CLEAR_ROWS = 23;
 
     private final TerminalPalette p;
     private final Typeface mono, regular;
@@ -64,7 +71,7 @@ final class TerminalDream extends LookDream {
             starA[i] = r.nextFloat() * 6.2832f;
             starR[i] = 60 + r.nextFloat() * 1100;
             starS[i] = r.nextFloat() * 1.6f + 0.6f;
-            starB[i] = r.nextFloat() * 0.8f + 0.2f;
+            starB[i] = r.nextFloat() * 0.22f + 0.1f;   // tenues: puntos y cruces, nunca una @ suelta
         }
         glyph.setTypeface(mono);
         glyph.setTextSize(100f);
@@ -98,13 +105,36 @@ final class TerminalDream extends LookDream {
             sc.drawRect(x, y, x + starS[i] * 3, y + starS[i] * 3, dot);
         }
         disc(t, false);
+        clumps(t, false);
         for (int k = 0; k < 2; k++) {   // the disc's image bent over and under the shadow
             ring.setShader(glows[k]);
-            sc.drawCircle(CX, CY, RS * (1.75f - k * 0.2f), ring);
+            // En gajos con brillo que gira: tres zonas claras dan la vuelta al anillo (una cada ~12 s), y se ve girar.
+            float outer = RS * (1.75f - k * 0.2f), spin = t / RING_MS * (k == 0 ? 1f : -0.6f);
+            for (int g = 0; g < RING_SLICES; g++) {
+                float th = g * 6.2832f / RING_SLICES;
+                float lobe = 0.5f + 0.5f * (float) Math.cos(3 * (th - spin));
+                ring.setAlpha(Math.round(255 * (0.12f + 0.88f * lobe * lobe)));
+                sc.drawArc(CX - outer, CY - outer, CX + outer, CY + outer, th * 57.2958f, 360f / RING_SLICES + 0.8f, true, ring);
+            }
         }
+        ring.setAlpha(255);
         dot.setColor(0xFF000000);
         sc.drawCircle(CX, CY, RS, dot);
         disc(t, true);
+        clumps(t, true);
+    }
+
+    /** Two hot clumps riding the inner disc, the clearest sign that it turns; the half behind the shadow first. */
+    private void clumps(float t, boolean front) {
+        for (int k = 0; k < 2; k++) {
+            float rr = RS * (1.9f + k * 0.7f);
+            float a = k * 3.1416f + 0.7f + t / 2600f * (float) Math.pow(RS * 1.6f / rr, 1.5);
+            float sn = (float) Math.sin(a), cs = (float) Math.cos(a);
+            if ((sn >= 0) != front) continue;
+            float x = CX + cs * rr, y = CY + sn * rr * TILT;
+            dot.setColor(hot(rr, front ? 0.95f : 0.6f));
+            sc.drawOval(x - 26, y - 9, x + 26, y + 9, dot);
+        }
     }
 
     /** The half of the disc behind the shadow ([front] false) or before it, brighter on the side coming closer. */
@@ -114,7 +144,9 @@ final class TerminalDream extends LookDream {
             float sn = (float) Math.sin(a), cs = (float) Math.cos(a);
             if ((sn >= 0) != front) continue;
             float dop = front ? 0.35f + 0.65f * (1 - cs) / 2 : 0.45f + 0.55f * (1 - cs) / 2;
-            dot.setColor(hot(diskR[i], (front ? 0.75f : 0.5f) * dop));
+            // Dos brazos en espiral que giran enteros: el disco liso no se veía girar en caracteres.
+            float arm = 0.5f + 0.5f * (float) Math.cos(2 * (a - t / ARM_MS) - 2.6f * Math.log(diskR[i] / (RS * 1.6f)));
+            dot.setColor(hot(diskR[i], (front ? 0.75f : 0.5f) * dop * (0.25f + 1.05f * arm * arm)));
             float x = CX + cs * diskR[i], y = CY + sn * diskR[i] * TILT;
             sc.drawRect(x, y, x + diskS[i] * (front ? 1.8f : 1.6f), y + diskS[i], dot);
         }
@@ -131,6 +163,10 @@ final class TerminalDream extends LookDream {
             for (int x = 0; x < COLS; x++) {
                 int v = px[(y * 2) * SW + x * 2];
                 float lum = (((v >> 16) & 0xFF) * 0.5f + ((v >> 8) & 0xFF) * 0.4f + (v & 0xFF) * 0.1f) / 255f;
+                if (x < CLEAR_COLS + 6 && y < CLEAR_ROWS + 4) {
+                    float fx = Math.min(1f, Math.max(0f, (x - CLEAR_COLS) / 6f)), fy = Math.min(1f, Math.max(0f, (y - CLEAR_ROWS) / 4f));
+                    lum *= Math.max(fx, fy);
+                }
                 if (lum < 0.05f) continue;
                 int l = Math.max(1, Math.min(LEVELS - 1, (int) (lum * 1.6f * LEVELS)));
                 rows[l][x] = RAMP.charAt(l);

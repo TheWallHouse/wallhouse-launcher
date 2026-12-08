@@ -100,6 +100,9 @@ final class TerminalSkin {
         s.addHeader(leftBlock, clockFormat);
         if (wifi != null) {
             s.networkText = String.valueOf(wifi.getText());
+            s.renderFacts();
+            // La red ya sale en la ficha: sin su botón, la cabecera tiene casi todo el ancho.
+            wifi.setVisibility(View.GONE);
             wifi.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
                 @Override public void onTextChanged(CharSequence c, int a, int b, int d) {}
@@ -177,6 +180,14 @@ final class TerminalSkin {
     private void plainButtons(ViewGroup buttons) {
         for (int i = 0; i < buttons.getChildCount(); i++) {
             View v = buttons.getChildAt(i);
+            if (v instanceof TextView) {
+                TextView t = (TextView) v;
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                t.setPadding(dp(10), dp(6), dp(12), dp(6));
+                t.setCompoundDrawablePadding(dp(6));
+                t.setMinHeight(0);
+                t.setMinimumHeight(0);
+            }
             StateListDrawable states = new StateListDrawable();
             states.addState(new int[]{android.R.attr.state_focused}, box(TerminalPalette.withAlpha(p.accent, 0x26), p.accent));
             states.addState(new int[]{}, box(p.bg, p.border));
@@ -305,14 +316,14 @@ final class TerminalSkin {
         // The logo, the facts and the time.
         LinearLayout body = new LinearLayout(ctx);
         body.setGravity(Gravity.CENTER_VERTICAL);
-        TextView logo = text(11, p.accent, true);
+        TextView logo = text(10, p.accent, true);
         logo.setText(LOGO);
         logo.setLineSpacing(0, 1.05f);
         body.addView(logo);
         LinearLayout factsColumn = new LinearLayout(ctx);
         factsColumn.setOrientation(LinearLayout.VERTICAL);
-        facts = text(12.5f, p.fg, false);
-        facts.setLineSpacing(dp(4), 1f);
+        facts = text(12, p.fg, false);
+        facts.setLineSpacing(dp(2), 1f);
         factsColumn.addView(facts);
         LinearLayout swatches = new LinearLayout(ctx);
         for (int color : new int[]{p.accent, p.accent2, p.green, p.warm, p.fg}) {
@@ -333,29 +344,33 @@ final class TerminalSkin {
         body.addView(factsColumn, fl);
         LinearLayout time = new LinearLayout(ctx);
         time.setOrientation(LinearLayout.VERTICAL);
-        time.addView(clock(62, p.fg, "HH:mm", "h:mm", clockFormat));
+        TextClock big = clock(52, p.fg, "HH:mm", "h:mm", clockFormat);
+        big.setSingleLine(true);
+        time.addView(big);
         String datePattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM");
         TextClock date = clock(13, p.muted, datePattern, datePattern, clockFormat);
+        date.setSingleLine(true);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dl.topMargin = dp(4);
         time.addView(date, dl);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tl.leftMargin = dp(40);
+        tl.leftMargin = dp(36);
         body.addView(time, tl);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bl.topMargin = dp(16);
+        bl.topMargin = dp(10);
         header.addView(body, bl);
 
         // The command line over the dock, and the keys.
         LinearLayout line = new LinearLayout(ctx);
         line.setGravity(Gravity.CENTER_VERTICAL);
         command = text(15, p.fg, false);
+        command.setSingleLine(true);
         line.addView(command, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView hint = text(11, p.muted, false);
         hint.setText(ctx.getString(R.string.terminal_hint));
         line.addView(hint);
         LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ll.topMargin = dp(22);
+        ll.topMargin = dp(12);
         header.addView(line, ll);
 
         leftBlock.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -394,12 +409,22 @@ final class TerminalSkin {
         fact(b, ctx.getString(R.string.terminal_theme), p.name);
         b.delete(b.length() - 1, b.length());
         facts.setText(b);
+        // Ancho de la línea más larga: sin esto el TextView se queda con el ancho de la primera medida y corta.
+        float w0 = 0;
+        for (String line : b.toString().split("\n")) w0 = Math.max(w0, facts.getPaint().measureText(line));
+        final float widest = w0;
+        final int need = (int) Math.ceil(widest * 1.1f) + dp(8);   // +10 %: las claves van en negrita, más anchas
+        // Ancho fijo en los parámetros: con wrap_content se quedaba en el de la primera medida.
+        facts.post(() -> {
+            ViewGroup.LayoutParams lp = facts.getLayoutParams();
+            if (lp != null && lp.width != need) { lp.width = need; facts.setLayoutParams(lp); }
+        });
     }
 
     /** "key      value": keys padded to one width in the monospaced font, so the values line up. */
     private void fact(SpannableStringBuilder b, String key, String value) {
         int start = b.length();
-        b.append(String.format(Locale.ROOT, "%-9s", key));
+        b.append(String.format(Locale.ROOT, "%-10s", key));
         b.setSpan(new ForegroundColorSpan(p.accent), start, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         b.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), start, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         b.append(value == null ? "" : value).append('\n');

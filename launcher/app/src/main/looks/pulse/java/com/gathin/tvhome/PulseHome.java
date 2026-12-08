@@ -40,6 +40,8 @@ final class PulseHome extends ListLook {
     private final String clockFormat;
     private TextView heroName, heroSub, network;
     private View glow;
+    /** The tile focused last: ▼ from the top bar goes back to it, not to whatever tile lies under the icon. */
+    private View lastTile;
 
     private PulseHome(Context ctx, PulseTone p, AppAdapter adapter, LookActions actions, String clockFormat, boolean motion) {
         super(ctx, adapter, actions, motion);
@@ -102,6 +104,13 @@ final class PulseHome extends ListLook {
         bar.addView(me, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL));
         LinearLayout status = new LinearLayout(ctx);
         status.setGravity(Gravity.CENTER_VERTICAL);
+        status.setClipChildren(false);
+        // Entradas y ajustes como iconos redondos en la barra, como en una consola: se llega con ▲ desde la fila.
+        status.addView(roundButton(R.drawable.ic_input, R.string.look_inputs, actions::inputs, null));
+        LinearLayout.LayoutParams sbl = new LinearLayout.LayoutParams(dp(34), dp(34));
+        sbl.leftMargin = dp(10);
+        sbl.rightMargin = dp(22);
+        status.addView(roundButton(R.drawable.ic_settings, R.string.look_settings, () -> Overlay.openTvSettings(ctx), actions::launcherSettings), sbl);
         network = text(light, 12, 0xB3FFFFFF);
         status.addView(network);
         TextClock clock = new TextClock(ctx);
@@ -114,8 +123,9 @@ final class PulseHome extends ListLook {
         cl.leftMargin = dp(18);
         status.addView(clock, cl);
         bar.addView(status, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.CENTER_VERTICAL));
-        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28), Gravity.TOP);
-        bl.topMargin = dp(18);
+        bar.setClipChildren(false);
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36), Gravity.TOP);
+        bl.topMargin = dp(14);
         bl.leftMargin = bl.rightMargin = dp(40);
         view.addView(bar, bl);
 
@@ -144,29 +154,8 @@ final class PulseHome extends ListLook {
         heroSub = text(light, 14, 0xB8FFFFFF);
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hl.topMargin = dp(10);
-        hl.bottomMargin = dp(18);
+        hl.bottomMargin = 0;
         hero.addView(heroSub, hl);
-        LinearLayout buttons = new LinearLayout(ctx);
-        TextView open = text(medium, 14, 0xFF111111);
-        open.setText(ctx.getString(R.string.pulse_open));
-        open.setPadding(dp(24), dp(9), dp(24), dp(9));
-        GradientDrawable ob = new GradientDrawable();
-        ob.setCornerRadius(dp(20));
-        ob.setColor(0xFFFFFFFF);
-        open.setBackground(ob);
-        buttons.addView(open);
-        TextView more = text(medium, 16, 0xFFFFFFFF);
-        more.setText("•••");   // "···" salía diminuto con Outfit
-        more.setLetterSpacing(0.15f);
-        more.setPadding(dp(18), dp(9), dp(18), dp(9));
-        GradientDrawable mb = new GradientDrawable();
-        mb.setCornerRadius(dp(20));
-        mb.setColor(0x24FFFFFF);
-        more.setBackground(mb);
-        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ml.leftMargin = dp(10);
-        buttons.addView(more, ml);
-        hero.addView(buttons);
         FrameLayout.LayoutParams hel = new FrameLayout.LayoutParams(dp(480), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP);
         hel.leftMargin = dp(40);
         hel.topMargin = dp(236);
@@ -178,6 +167,49 @@ final class PulseHome extends ListLook {
         hil.leftMargin = dp(40);
         hil.bottomMargin = dp(22);
         view.addView(hint, hil);
+    }
+
+    /** Only the apps: the inputs and the settings are icons in the top bar. */
+    @Override
+    protected java.util.List<Row> rows() {
+        java.util.List<Row> out = new java.util.ArrayList<>();
+        for (Row r : super.rows()) if (r.position >= 0) out.add(r);
+        return out;
+    }
+
+    /** A round icon in the top bar: white when focused, with its name in the hero; [longRun] on a long press. */
+    private View roundButton(int icon, int name, Runnable run, Runnable longRun) {
+        ImageView b = new ImageView(ctx);
+        b.setImageResource(icon);
+        b.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        b.setPadding(dp(8), dp(8), dp(8), dp(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(0x1FFFFFFF);
+        b.setBackground(bg);
+        b.setColorFilter(0xFFFFFFFF);
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setContentDescription(ctx.getString(name));
+        b.setOnClickListener(v -> run.run());
+        if (longRun != null) b.setOnLongClickListener(v -> { longRun.run(); return true; });
+        b.setOnKeyListener((v, keyCode, e) -> {
+            if (keyCode != android.view.KeyEvent.KEYCODE_DPAD_DOWN || lastTile == null || !lastTile.isAttachedToWindow()) return false;
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) lastTile.requestFocus();
+            return true;
+        });
+        b.setOnFocusChangeListener((v, focused) -> {
+            bg.setColor(focused ? 0xFFFFFFFF : 0x1FFFFFFF);
+            b.setColorFilter(focused ? 0xFF111111 : 0xFFFFFFFF);
+            v.animate().scaleX(focused ? 1.15f : 1f).scaleY(focused ? 1.15f : 1f).setDuration(motion ? 160 : 0).start();
+            if (focused) {
+                heroName.setText(ctx.getString(name));
+                heroSub.setText(ctx.getString(R.string.pulse_system));
+                glow.setBackground(null);   // sin el color de la última app
+            }
+        });
+        b.setLayoutParams(new LinearLayout.LayoutParams(dp(34), dp(34)));
+        return b;
     }
 
     @Override
@@ -229,6 +261,7 @@ final class PulseHome extends ListLook {
             tile.setElevation(focused ? dp(10) : 0);
             size(tile, focused ? TILE_ON : TILE);
             if (focused) {
+                lastTile = v;
                 heroName.setText(r.label);
                 heroSub.setText(ctx.getString(r.position >= 0 ? R.string.pulse_app : R.string.pulse_system));
                 GradientDrawable g = new GradientDrawable();

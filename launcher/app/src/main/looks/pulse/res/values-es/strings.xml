@@ -3,8 +3,7 @@
     <string name="pulse_night">Azul noche</string>
     <string name="pulse_pearl">Nácar</string>
     <string name="pulse_aurora">Aurora</string>
-    <string name="pulse_open">Abrir</string>
     <string name="pulse_app">Aplicación</string>
     <string name="pulse_system">Sistema</string>
-    <string name="pulse_hint">◀ ▶ elegir · OK abrir · OK largo en Ajustes: launcher</string>
+    <string name="pulse_hint">◀ ▶ elegir · OK abrir · ▲ entradas y ajustes</string>
 </resources>

@@ -29,7 +29,10 @@ public class ClockDream extends DreamService {
             setContentView(look);
             return;
         }
-        setContentView(R.layout.dream_clock);
+        // Con el contexto del servicio, que lleva el idioma del launcher: la ventana infla con el de la TV, y al abrirse
+        // Android devuelve el idioma por defecto al del sistema (la fecha salía en el idioma de la TV).
+        LauncherLocale.wrap(getBaseContext());
+        setContentView(android.view.LayoutInflater.from(this).inflate(R.layout.dream_clock, null));
         if (Aspect.NOTHING.equals(aspect)) NothingLook.dream(getWindow().getDecorView());
         LauncherFont.apply(this, getWindow().getDecorView());
         ClockFormat.apply(getWindow().getDecorView(), Config.load(this).clockFormat);

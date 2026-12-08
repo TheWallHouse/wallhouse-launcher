@@ -127,26 +127,61 @@ final class TacticalScene {
      * layer so the stripes only darken the letters.
      */
     static void striped(Canvas c, String text, float x, float y, Paint paint, float cut) {
+        striped(c, text, x, y, paint, cut, 0f, 0L, 0);
+    }
+
+    /** The glitch's second colour beside the accent: a cold cyan, the other half of the orange-and-teal look. */
+    static final int GLITCH_CYAN = 0xFF2EC4E6;
+
+    /**
+     * As above, with a glitch of strength [glitch] (0 none, 1 full): the letters cut in a few bands thrown sideways,
+     * an orange copy and a cyan copy pulled apart behind the white. [seed] picks the bands (a new one every frame
+     * makes it flicker); [accent] is the orange.
+     */
+    static void striped(Canvas c, String text, float x, float y, Paint paint, float cut, float glitch, long seed, int accent) {
         Paint.FontMetrics fm = paint.getFontMetrics();
         float top = y + fm.ascent * 0.72f, bottom = y + fm.descent * 0.2f;
         float split = top + (bottom - top) * 0.54f;
         float w = paint.measureText(text);
-        int layer = c.saveLayer(x - 4, top - 4, x + w + cut + 8, bottom + 8, null);
-        paint.setColor(0xFFFFFFFF);
+        float size = paint.getTextSize();
+        float spread = glitch * size * 0.05f;   // how far the coloured copies and the bands move
+        int layer = c.saveLayer(x - 4 - spread * 3, top - 4, x + w + cut + 8 + spread * 3, bottom + 8, null);
         paint.setShader(null);
-        c.save();
-        c.clipRect(x - 4, top - 40, x + w + cut + 8, split - 1);
-        c.drawText(text, x, y, paint);
-        c.restore();
-        c.save();
-        c.clipRect(x - 4, split + 1, x + w + cut + 8, bottom + 40);
-        c.drawText(text, x + cut, y, paint);
-        c.restore();
+        // The bands: without a glitch, two (above and below the cut); with one, a few more, each thrown sideways.
+        Random r = new Random(seed);
+        int bands = glitch > 0 ? 4 : 1;
+        float[] edges = new float[bands + 1];
+        for (int i = 0; i <= bands; i++) edges[i] = top + (bottom - top) * i / bands;
+        if (glitch > 0) for (int i = 1; i < bands; i++) edges[i] += (r.nextFloat() - 0.5f) * (bottom - top) / bands * 0.8f;
+        float[] shift = new float[bands];
+        for (int i = 0; i < bands; i++) shift[i] = glitch > 0 && r.nextFloat() < 0.4f ? (r.nextFloat() - 0.5f) * 2 * spread * 1.4f : 0f;
+        for (int pass = glitch > 0 ? 0 : 2; pass < 3; pass++) {   // cyan, orange, then the white over them
+            paint.setColor(pass == 0 ? (GLITCH_CYAN & 0x00FFFFFF) | 0xD9000000 : pass == 1 ? (accent & 0x00FFFFFF) | 0xD9000000 : 0xFFFFFFFF);
+            float off = pass == 0 ? -spread : pass == 1 ? spread : 0f;
+            for (int i = 0; i < bands; i++) {
+                float a = i == 0 ? top - 40 : edges[i], b = i == bands - 1 ? bottom + 40 : edges[i + 1];
+                // The cut: the part under [split] shifted by [cut], as before.
+                float upper = Math.min(b, split - 1), lower = Math.max(a, split + 1);
+                if (upper > a) {   // a band wholly under the cut has no upper part (an inverted clip is not empty)
+                    c.save();
+                    c.clipRect(x - 4 - spread * 3, a, x + w + cut + 8 + spread * 3, upper);
+                    c.drawText(text, x + shift[i] + off, y, paint);
+                    c.restore();
+                }
+                if (b > lower) {
+                    c.save();
+                    c.clipRect(x - 4 - spread * 3, lower, x + w + cut + 8 + spread * 3, b);
+                    c.drawText(text, x + cut + shift[i] + off, y, paint);
+                    c.restore();
+                }
+            }
+        }
+        paint.setColor(0xFFFFFFFF);
         Paint stripes = new Paint();
         stripes.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
         stripes.setColor(0x73000000);
-        float step = Math.max(3f, paint.getTextSize() / 22f);
-        for (float yy = top; yy < bottom + 4; yy += step) c.drawRect(x - 4, yy, x + w + cut + 8, yy + step * 0.22f, stripes);
+        float step = Math.max(3f, size / 22f);
+        for (float yy = top; yy < bottom + 4; yy += step) c.drawRect(x - 4 - spread * 3, yy, x + w + cut + 8 + spread * 3, yy + step * 0.22f, stripes);
         c.restoreToCount(layer);
     }
 }

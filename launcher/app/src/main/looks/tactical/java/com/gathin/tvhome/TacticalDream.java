@@ -38,6 +38,8 @@ final class TacticalDream extends LookDream {
         big.setLetterSpacing(0.02f);
     }
 
+    private long glitchAt = SystemClock.uptimeMillis() + 3000;
+
     @Override
     protected long frameMs() {
         return 50L;   // the light moves
@@ -63,7 +65,12 @@ final class TacticalDream extends LookDream {
             }
             face = b.toString();
         }
-        TacticalScene.striped(c, face, 100, 440, big, 10);
+        // Un glitch naranja y cian cada pocos segundos, como el del logo en Inicio.
+        float g = 0f;
+        long in = ms - glitchAt;
+        if (in >= 420) glitchAt = ms + 4000 + random.nextInt(5000);
+        else if (in >= 0 && random.nextFloat() > 0.25f) g = (float) Math.sin(Math.PI * in / 420);
+        TacticalScene.striped(c, face, 100, 440, big, 5, g, ms / 60, p.accent);
         Context ctx = getContext();
         text(c, ctx.getString(R.string.tactical_local_time) + "  ·  " + ctx.getString(R.string.tactical_standby), 110, 180, 20,
                 p.accent, saira, Paint.Align.LEFT, 0.3f);

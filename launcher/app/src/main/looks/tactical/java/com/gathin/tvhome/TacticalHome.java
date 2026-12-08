@@ -37,6 +37,8 @@ import java.util.Random;
  * light fanning out, streaks and sparks, in the night's fire or the storm's band.
  */
 final class TacticalHome extends ListLook {
+    /** How long one glitch of the title lasts, in ms. */
+    private static final long GLITCH_MS = 420;
     private static final String GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#/<>_";
 
     private final TacticalTone p;
@@ -95,7 +97,6 @@ final class TacticalHome extends ListLook {
         sub = heavy(17, 700);
         sub.setTextColor(p.accent);
         sub.setLetterSpacing(0.16f);
-        sub.setShadowLayer(dp(6), 0, 0, TacticalTone.withAlpha(p.accent, 0x80));
         sub.setText(upper(host));
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sl.leftMargin = dp(6);
@@ -106,7 +107,7 @@ final class TacticalHome extends ListLook {
         tl.topMargin = dp(14);
         logo.addView(tabsLine, tl);
         FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP);
-        ll.leftMargin = dp(40);
+        ll.leftMargin = dp(34);   // the title is drawn dp(6) in, room for the glitch
         ll.topMargin = dp(30);
         view.addView(logo, ll);
 
@@ -213,7 +214,7 @@ final class TacticalHome extends ListLook {
 
     @Override
     protected View row(Row r, int index, int count) {
-        boolean big = tab == TAB_HOME && index < 3;
+        boolean big = tab == TAB_HOME;   // todas las del dock grandes
         TextView t = heavy(big ? 30 : 17, big ? 800 : 700);
         String name = upper(r.label);
         t.setText(name);
@@ -234,7 +235,6 @@ final class TacticalHome extends ListLook {
             }
         });
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (!big && index == 3) l.topMargin = dp(6);
         t.setLayoutParams(l);
         return t;
     }
@@ -337,11 +337,27 @@ final class TacticalHome extends ListLook {
         }
 
         @Override protected void onMeasure(int w, int h) {
-            setMeasuredDimension((int) (paint.measureText(text) + dp(12)), MeasureSpec.getSize(h));
+            setMeasuredDimension((int) (paint.measureText(text) + dp(24)), MeasureSpec.getSize(h));
         }
 
+        /** When the next glitch starts (uptime ms); one every few seconds while motion is on. */
+        private long glitchAt = SystemClock.uptimeMillis() + 2500;
+        private final Random random = new Random();
+
         @Override protected void onDraw(Canvas canvas) {
-            TacticalScene.striped(canvas, text, 0, getHeight() * 0.9f, paint, dp(3));
+            float g = 0f;
+            long now = SystemClock.uptimeMillis();
+            if (motion) {
+                long in = now - glitchAt;
+                if (in >= GLITCH_MS) {
+                    glitchAt = now + 3500 + random.nextInt(4500);
+                } else if (in >= 0) {
+                    g = (float) Math.sin(Math.PI * in / GLITCH_MS);   // sube y baja
+                    if (random.nextFloat() < 0.25f) g = 0f;            // con huecos, a tirones
+                }
+                postInvalidateDelayed(g > 0 || in >= -40 ? 40 : Math.min(500, -in - 30));
+            }
+            TacticalScene.striped(canvas, text, dp(6), getHeight() * 0.9f, paint, dp(1.5f), g, now / 60, p.accent);
         }
     }
 

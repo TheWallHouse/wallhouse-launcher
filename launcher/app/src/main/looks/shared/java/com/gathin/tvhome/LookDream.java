@@ -25,7 +25,8 @@ import java.util.Locale;
 abstract class LookDream extends View {
     static final float W = 1280f, H = 720f;
     /** How far the scene drifts each way, in the 1280×720 space, and the zoom that keeps the edges off screen. */
-    private static final float DRIFT = 14f, ZOOM = 1f + 2.6f * DRIFT / W;
+    // Con el alto, no el ancho: 2.6·14/1280 dejaba 10 px de margen arriba y abajo para 14 de deriva (franja negra).
+    private static final float DRIFT = 14f, ZOOM = 1f + 2.3f * DRIFT / H;
     /** The drift's periods across and down, in ms: unlike numbers, so its path covers the square before repeating. */
     private static final double PERIOD_X = 31 * 60_000.0, PERIOD_Y = 43 * 60_000.0;
     /** The backdrop's picture is never bigger than this: it is a gradient and shapes, and a 1080p one is 8 MB. */

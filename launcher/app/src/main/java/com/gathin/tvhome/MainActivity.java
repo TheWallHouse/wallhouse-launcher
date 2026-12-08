@@ -509,6 +509,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 : terminal ? TerminalSkin.font(this) : null;
         AppAdapter.orbitTiles = Aspect.ORBIT.equals(aspect) || terminal;
         AppAdapter.orbitUpper = !terminal;
+        AppAdapter.squareIcons = Aspect.PULSE.equals(aspect);
         animations = cfg.animations;
         advancedEffects = cfg.animations && cfg.advancedEffects;
         reducedMotion = cfg.reducedMotion;

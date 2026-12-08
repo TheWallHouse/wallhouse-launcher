@@ -155,8 +155,9 @@ final class PulseHome extends ListLook {
         ob.setColor(0xFFFFFFFF);
         open.setBackground(ob);
         buttons.addView(open);
-        TextView more = text(medium, 14, 0xFFFFFFFF);
-        more.setText("···");
+        TextView more = text(medium, 16, 0xFFFFFFFF);
+        more.setText("•••");   // "···" salía diminuto con Outfit
+        more.setLetterSpacing(0.15f);
         more.setPadding(dp(18), dp(9), dp(18), dp(9));
         GradientDrawable mb = new GradientDrawable();
         mb.setCornerRadius(dp(20));
@@ -193,7 +194,7 @@ final class PulseHome extends ListLook {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(14)); }
         });
         tile.setClipToOutline(true);
-        Drawable art = r.position >= 0 ? adapter.artworkAt(r.position) : null;
+        Drawable art = r.position >= 0 ? adapter.iconAt(r.position) : null;   // cuadrada: el banner salía cortado
         if (art != null) {
             ImageView img = new ImageView(ctx);
             img.setImageDrawable(art);

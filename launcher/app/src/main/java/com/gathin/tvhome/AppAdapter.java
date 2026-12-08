@@ -309,7 +309,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             // The icon is only drawn (and sampled for the glow) when there is no banner, so a tile with a
             // banner skips loading and decoding it.
             // Orbit draws every tile's icon at rest (its banner only when focused), so it loads both.
-            Drawable icon = banner == null || orbitTiles ? ri.loadIcon(pm) : null;
+            Drawable icon = banner == null || orbitTiles || squareIcons ? ri.loadIcon(pm) : null;
             if (card == null) {
                 banner = NothingTone.apply(ctx, banner, nothingTiles);
                 icon = NothingTone.apply(ctx, icon, nothingTiles);
@@ -750,6 +750,13 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return e.banner != null ? e.banner : e.icon;
     }
 
+    /** The app's square icon, or else its banner: for looks whose tiles are square (a banner would be cropped). */
+    Drawable iconAt(int position) {
+        if (position < 0 || position >= items.size()) return null;
+        Entry e = items.get(position);
+        return e.icon != null ? e.icon : e.banner;
+    }
+
     float focusScale() {
         return !animations ? 1f : advancedEffects ? 1.12f : 1.10f;
     }
@@ -987,6 +994,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
      * lights up in colour only on the focused tile.
      */
     static boolean orbitTiles;
+    /** A look that draws square icons (Pulse) loads every app's icon too, not only its banner. */
+    static boolean squareIcons;
     /** Orbit's names are spaced capitals; Terminal's, on the same tiles, are as the app writes them. */
     static boolean orbitUpper = true;
 

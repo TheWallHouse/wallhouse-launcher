@@ -214,7 +214,7 @@ final class TacticalHome extends ListLook {
 
     @Override
     protected View row(Row r, int index, int count) {
-        boolean big = tab == TAB_HOME;   // todas las del dock grandes
+        boolean big = tab == TAB_HOME;   // every dock app large
         TextView t = heavy(big ? 30 : 17, big ? 800 : 700);
         String name = upper(r.label);
         t.setText(name);
@@ -352,8 +352,8 @@ final class TacticalHome extends ListLook {
                 if (in >= GLITCH_MS) {
                     glitchAt = now + 3500 + random.nextInt(4500);
                 } else if (in >= 0) {
-                    g = (float) Math.sin(Math.PI * in / GLITCH_MS);   // sube y baja
-                    if (random.nextFloat() < 0.25f) g = 0f;            // con huecos, a tirones
+                    g = (float) Math.sin(Math.PI * in / GLITCH_MS);   // up and down
+                    if (random.nextFloat() < 0.25f) g = 0f;            // with gaps, in jerks
                 }
                 postInvalidateDelayed(g > 0 || in >= -40 ? 40 : Math.min(500, -in - 30));
             }

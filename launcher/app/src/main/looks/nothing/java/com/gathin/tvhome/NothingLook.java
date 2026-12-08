@@ -103,7 +103,6 @@ final class NothingLook {
         Typeface dot = dot(root.getContext());
         for (TextClock c : found) c.setTypeface(dot);
         found.get(0).setTextColor(RED);
-        // Los puntos de la tipografía se salen de la caja de la letra: el pie del "1" salía cortado.
         TextClock time = found.get(0);
         bleed(time, false);
         TextClock date = found.get(2);

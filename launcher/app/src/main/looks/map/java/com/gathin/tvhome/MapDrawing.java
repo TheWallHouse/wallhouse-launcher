@@ -300,11 +300,11 @@ final class MapDrawing {
         Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
         text.setTypeface(italic);
         text.setColor(alpha(p.ink, 0.72f));
-        label(canvas, text, ctx.getString(R.string.map_region_north), 760, 86, 18, 7, -3, false);   // sobre la costa: en 116 pisaba los picos
+        label(canvas, text, ctx.getString(R.string.map_region_north), 760, 86, 18, 7, -3, false);   // over the coast: at 116 it ran over the peaks
         label(canvas, text, ctx.getString(R.string.map_region_wood), 386, 282, 16, 5, 0, false);
         label(canvas, text, ctx.getString(R.string.map_region_moors), 452, 478, 16, 6, 4, false);
         label(canvas, text, ctx.getString(R.string.map_region_sea), 1092, 594, 18, 5, -12, false);
-        label(canvas, text, ctx.getString(R.string.map_region_ash), 1080, 244, 14, 4, 90, true);   // al oeste de los montes, no encima
+        label(canvas, text, ctx.getString(R.string.map_region_ash), 1080, 244, 14, 4, 90, true);   // west of the range, not over it
         label(canvas, text, ctx.getString(R.string.map_region_isles), 40, 300, 13, 3, -8, false);
 
         // The frame.
@@ -386,8 +386,8 @@ final class MapDrawing {
         canvas.drawPath(lands, stroke(alpha(p.ink, 0.85f), 2.2f));
 
         Path river = new Path();
-        // Por el hueco entre la 4.ª y la 5.ª columna de aldeas, y abajo por la derecha de la última de la 3.ª fila:
-        // antes pasaba por encima de sus nombres.
+        // Down the gap between the 4th and 5th columns of villages, then right of the 3rd row's last one: it used to
+        // run over their names.
         float rx = 862;
         river.moveTo(rx, 196);
         river.cubicTo(rx - 6, 270, rx + 12, 340, rx + 4, 420);

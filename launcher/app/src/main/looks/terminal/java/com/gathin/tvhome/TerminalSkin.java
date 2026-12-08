@@ -101,7 +101,7 @@ final class TerminalSkin {
         if (wifi != null) {
             s.networkText = String.valueOf(wifi.getText());
             s.renderFacts();
-            // La red ya sale en la ficha: sin su botón, la cabecera tiene casi todo el ancho.
+            // The network is in the facts already: without its button the header has nearly the whole width.
             wifi.setVisibility(View.GONE);
             wifi.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
@@ -409,12 +409,11 @@ final class TerminalSkin {
         fact(b, ctx.getString(R.string.terminal_theme), p.name);
         b.delete(b.length() - 1, b.length());
         facts.setText(b);
-        // Ancho de la línea más larga: sin esto el TextView se queda con el ancho de la primera medida y corta.
         float w0 = 0;
         for (String line : b.toString().split("\n")) w0 = Math.max(w0, facts.getPaint().measureText(line));
         final float widest = w0;
-        final int need = (int) Math.ceil(widest * 1.1f) + dp(8);   // +10 %: las claves van en negrita, más anchas
-        // Ancho fijo en los parámetros: con wrap_content se quedaba en el de la primera medida.
+        final int need = (int) Math.ceil(widest * 1.1f) + dp(8);   // the longest line +10 %: the keys are bold, wider
+        // A fixed width in the layout params: with wrap_content it kept its first measure's (set mid-layout) and cut.
         facts.post(() -> {
             ViewGroup.LayoutParams lp = facts.getLayoutParams();
             if (lp != null && lp.width != need) { lp.width = need; facts.setLayoutParams(lp); }

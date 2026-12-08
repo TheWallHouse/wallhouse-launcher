@@ -88,7 +88,7 @@ final class CrtDream extends LookDream {
         long half = SystemClock.uptimeMillis() / 500;
         if (half % 2 == 0) {
             glow.setStyle(Paint.Style.FILL);
-            // Del alto de las cifras, no más: antes sobresalía por arriba.
+            // As tall as the figures, no more: it used to stick out above them.
             android.graphics.Rect digits = new android.graphics.Rect();
             glow.setTextSize(250);
             glow.getTextBounds("0", 0, 1, digits);

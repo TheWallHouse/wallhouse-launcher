@@ -71,7 +71,7 @@ final class TerminalDream extends LookDream {
             starA[i] = r.nextFloat() * 6.2832f;
             starR[i] = 60 + r.nextFloat() * 1100;
             starS[i] = r.nextFloat() * 1.6f + 0.6f;
-            starB[i] = r.nextFloat() * 0.22f + 0.1f;   // tenues: puntos y cruces, nunca una @ suelta
+            starB[i] = r.nextFloat() * 0.22f + 0.1f;   // faint: dots and crosses, never a lone @
         }
         glyph.setTypeface(mono);
         glyph.setTextSize(100f);
@@ -108,7 +108,7 @@ final class TerminalDream extends LookDream {
         clumps(t, false);
         for (int k = 0; k < 2; k++) {   // the disc's image bent over and under the shadow
             ring.setShader(glows[k]);
-            // En gajos con brillo que gira: tres zonas claras dan la vuelta al anillo (una cada ~12 s), y se ve girar.
+            // In slices whose brightness turns: three bright patches go round the ring (one every ~12 s), so it is seen to turn.
             float outer = RS * (1.75f - k * 0.2f), spin = t / RING_MS * (k == 0 ? 1f : -0.6f);
             for (int g = 0; g < RING_SLICES; g++) {
                 float th = g * 6.2832f / RING_SLICES;
@@ -144,7 +144,7 @@ final class TerminalDream extends LookDream {
             float sn = (float) Math.sin(a), cs = (float) Math.cos(a);
             if ((sn >= 0) != front) continue;
             float dop = front ? 0.35f + 0.65f * (1 - cs) / 2 : 0.45f + 0.55f * (1 - cs) / 2;
-            // Dos brazos en espiral que giran enteros: el disco liso no se veía girar en caracteres.
+            // Two spiral arms turning as a whole: drawn in characters, a smooth disc was not seen to turn.
             float arm = 0.5f + 0.5f * (float) Math.cos(2 * (a - t / ARM_MS) - 2.6f * Math.log(diskR[i] / (RS * 1.6f)));
             dot.setColor(hot(diskR[i], (front ? 0.75f : 0.5f) * dop * (0.25f + 1.05f * arm * arm)));
             float x = CX + cs * diskR[i], y = CY + sn * diskR[i] * TILT;

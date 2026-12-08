@@ -65,7 +65,7 @@ final class TacticalDream extends LookDream {
             }
             face = b.toString();
         }
-        // Un glitch naranja y cian cada pocos segundos, como el del logo en Inicio.
+        // An orange and cyan glitch every few seconds, like the logo's on Home.
         float g = 0f;
         long in = ms - glitchAt;
         if (in >= 420) glitchAt = ms + 4000 + random.nextInt(5000);

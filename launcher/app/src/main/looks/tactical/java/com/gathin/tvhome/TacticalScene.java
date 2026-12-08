@@ -145,7 +145,7 @@ final class TacticalScene {
         float w = paint.measureText(text);
         float size = paint.getTextSize();
         float spread = glitch * size * 0.05f;   // how far the coloured copies and the bands move
-        // La capa abarca la letra entera (ascent..descent): con top-4 se cortaba la parte de arriba en tamaños grandes.
+        // The layer covers the whole letter (ascent..descent): from top-4 large sizes lost their top.
         float layerTop = y + fm.ascent - 4, layerBottom = y + fm.descent + 8;
         int layer = c.saveLayer(x - 4 - spread * 3, layerTop, x + w + cut + 8 + spread * 3, layerBottom, null);
         paint.setShader(null);

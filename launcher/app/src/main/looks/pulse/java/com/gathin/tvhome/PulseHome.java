@@ -105,7 +105,7 @@ final class PulseHome extends ListLook {
         LinearLayout status = new LinearLayout(ctx);
         status.setGravity(Gravity.CENTER_VERTICAL);
         status.setClipChildren(false);
-        // Entradas y ajustes como iconos redondos en la barra, como en una consola: se llega con ▲ desde la fila.
+        // Inputs and Settings as round icons in the bar, as on a console: ▲ from the row reaches them.
         status.addView(roundButton(R.drawable.ic_input, R.string.look_inputs, actions::inputs, null));
         LinearLayout.LayoutParams sbl = new LinearLayout.LayoutParams(dp(34), dp(34));
         sbl.leftMargin = dp(10);
@@ -205,7 +205,7 @@ final class PulseHome extends ListLook {
             if (focused) {
                 heroName.setText(ctx.getString(name));
                 heroSub.setText(ctx.getString(R.string.pulse_system));
-                glow.setBackground(null);   // sin el color de la última app
+                glow.setBackground(null);   // not the last app's colour
             }
         });
         b.setLayoutParams(new LinearLayout.LayoutParams(dp(34), dp(34)));
@@ -226,7 +226,7 @@ final class PulseHome extends ListLook {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(14)); }
         });
         tile.setClipToOutline(true);
-        Drawable art = r.position >= 0 ? adapter.iconAt(r.position) : null;   // cuadrada: el banner salía cortado
+        Drawable art = r.position >= 0 ? adapter.iconAt(r.position) : null;   // square: a banner was cropped
         if (art != null) {
             ImageView img = new ImageView(ctx);
             img.setImageDrawable(art);

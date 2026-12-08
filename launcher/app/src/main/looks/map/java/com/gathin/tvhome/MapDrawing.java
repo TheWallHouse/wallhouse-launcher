@@ -300,11 +300,11 @@ final class MapDrawing {
         Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
         text.setTypeface(italic);
         text.setColor(alpha(p.ink, 0.72f));
-        label(canvas, text, ctx.getString(R.string.map_region_north), 760, 116, 18, 7, -3, false);
+        label(canvas, text, ctx.getString(R.string.map_region_north), 760, 86, 18, 7, -3, false);   // sobre la costa: en 116 pisaba los picos
         label(canvas, text, ctx.getString(R.string.map_region_wood), 386, 282, 16, 5, 0, false);
         label(canvas, text, ctx.getString(R.string.map_region_moors), 452, 478, 16, 6, 4, false);
         label(canvas, text, ctx.getString(R.string.map_region_sea), 1092, 594, 18, 5, -12, false);
-        label(canvas, text, ctx.getString(R.string.map_region_ash), 1158, 270, 14, 4, 90, true);
+        label(canvas, text, ctx.getString(R.string.map_region_ash), 1080, 244, 14, 4, 90, true);   // al oeste de los montes, no encima
         label(canvas, text, ctx.getString(R.string.map_region_isles), 40, 300, 13, 3, -8, false);
 
         // The frame.
@@ -386,10 +386,12 @@ final class MapDrawing {
         canvas.drawPath(lands, stroke(alpha(p.ink, 0.85f), 2.2f));
 
         Path river = new Path();
-        float rx = 740 + (isle % 2) * 60;
+        // Por el hueco entre la 4.ª y la 5.ª columna de aldeas, y abajo por la derecha de la última de la 3.ª fila:
+        // antes pasaba por encima de sus nombres.
+        float rx = 862;
         river.moveTo(rx, 196);
-        river.cubicTo(rx - 14, 270, rx + 34, 330, rx + 10, 400);
-        river.cubicTo(rx - 10, 470, rx + 40, 520, rx + 20, 600);
+        river.cubicTo(rx - 6, 270, rx + 12, 340, rx + 4, 420);
+        river.cubicTo(rx - 2, 470, rx + 112, 480, rx + 96, 600);
         canvas.drawPath(river, stroke(alpha(p.water, 0.9f), 3));
         canvas.drawPath(river, stroke(alpha(p.ink, 0.5f), 0.8f));
 

@@ -1,14 +1,15 @@
 # WallHouse Launcher
 
-A home screen for Android TV with **seven looks**, each its own: pick the one you like from the TV or from your
+A home screen for Android TV with **nine looks**, each its own: pick the one you like from the TV or from your
 phone. No ads, no accounts, no network permission.
 
 | | |
 |---|---|
 | ![Nothing](../docs/looks/nothing.jpg) **Nothing:** a dot-matrix font, one red, apps in greyscale with their reds | ![Orbit](../docs/looks/orbit.jpg) **Orbit:** the Earth seen from orbit, glass tiles, the focused app as the mission in progress |
-| ![Dune](../docs/looks/dune.jpg) **Dune:** a row of monoliths on the dunes, the app's name across the sky | ![Map](../docs/looks/map.jpg) **Map:** a hand-drawn map whose castles are your apps |
-| ![Cyberpunk](../docs/looks/cyberpunk.jpg) **Cyberpunk:** a game menu of slanted bars, a glitching clock | ![Terminal · Console](../docs/looks/terminal-console.jpg) **Terminal · Console:** a terminal session, fastfetch and a list of apps |
-| ![Terminal · Windows](../docs/looks/terminal-windows.jpg) **Terminal · Windows:** the grid as a tiling desktop | Every look and its tones: [LOOKS.md](../LOOKS.md) |
+| ![Terminal](../docs/looks/terminal.jpg) **Terminal:** a tuned Linux terminal, fastfetch and a dock of apps | ![Map](../docs/looks/map.jpg) **Map:** a hand-drawn map whose castles are your apps, the rest on isles |
+| ![Dune](../docs/looks/dune.jpg) **Dune:** a row of monoliths on the dunes, the app's name across the sky | ![Cyberpunk](../docs/looks/cyberpunk.jpg) **Cyberpunk:** a game menu of slanted bars, a glitching clock |
+| ![Pulse](../docs/looks/pulse.jpg) **Pulse:** a console's row of rounded tiles over waves of light | ![Tactical](../docs/looks/tactical.jpg) **Tactical:** a shooter's menu, striped capitals that glitch, light rays |
+| ![CRT](../docs/looks/crt.jpg) **CRT:** an old phosphor terminal, scanlines and a menu in brackets | Every look and its tones: [LOOKS.md](../LOOKS.md) |
 
 ## Install
 
@@ -43,7 +44,7 @@ which one is Home.
 ## Change it from the TV
 
 **Settings**, in every look: a press opens the TV's settings, a long press **Launcher settings**. There:
-**Look** and its **Tone** (or **Palette** for the terminal looks), a **Custom message** after the greeting, **Language**,
+**Look** and its **Tone** (or **Palette** for Terminal), a **Custom message** after the greeting, **Language**,
 the clock, animations, and the choices that only make sense in the look you are on (apps per row and the dock in the
 looks with a grid of tiles; the apps style and the wallpaper in Nothing).
 
@@ -52,8 +53,9 @@ on in TV Settings → Device Preferences → Screen saver → **Clock**.
 
 | | | |
 |---|---|---|
-| ![Nothing](../docs/looks/nothing-screensaver.jpg) | ![Orbit](../docs/looks/orbit-screensaver.jpg) | ![Dune](../docs/looks/dune-screensaver.jpg) |
-| ![Map](../docs/looks/map-screensaver.jpg) | ![Cyberpunk](../docs/looks/cyberpunk-screensaver.jpg) | ![Terminal · Console](../docs/looks/terminal-console-screensaver.jpg) |
+| ![Nothing](../docs/looks/nothing-screensaver.jpg) | ![Orbit](../docs/looks/orbit-screensaver.jpg) | ![Terminal](../docs/looks/terminal-screensaver.jpg) |
+| ![Map](../docs/looks/map-screensaver.jpg) | ![Dune](../docs/looks/dune-screensaver.jpg) | ![Cyberpunk](../docs/looks/cyberpunk-screensaver.jpg) |
+| ![Pulse](../docs/looks/pulse-screensaver.jpg) | ![Tactical](../docs/looks/tactical-screensaver.jpg) | ![CRT](../docs/looks/crt-screensaver.jpg) |
 
 ## Undo
 
